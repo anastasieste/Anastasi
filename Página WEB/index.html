@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="preload" as="fetch" href="https://ljobbkfieuzhwjcmbctx.supabase.co/functions/v1/site-photos" crossorigin="anonymous">
-  <link rel="stylesheet" href="css/styles.css?v=1.13">
+  <link rel="stylesheet" href="css/styles.css?v=1.15">
   <script type="module" src="js/app.js?v=1.14"></script>
 </head>
 <body>
@@ -21,7 +21,7 @@
     <a class="brand" href="#inicio" aria-label="Anástasi, inicio"><img src="assets/images/branding/Chango2.png" alt="Emblema del chango de Anástasi" width="52" height="52"><span>ANÁSTASI</span></a>
     <button class="menu-toggle" aria-expanded="false" aria-controls="navegacion" aria-label="Abrir menú"><span></span><span></span></button>
     <nav id="navegacion" aria-label="Navegación principal">
-      <a href="#inicio" aria-current="location">Inicio</a><a href="#nosotros">Nosotros</a><a href="#filosofia">Filosofía</a><a href="#escuadrones">Escuadrones</a><a href="#galeria">Galería</a><button type="button" class="members-link" aria-haspopup="dialog" aria-controls="miembros">Portal Miembros</button>
+      <a href="#inicio" aria-current="location">Inicio</a><a href="#nosotros">Nosotros</a><a href="#filosofia">Filosofía</a><a href="#escuadrones">Escuadrones</a><a href="#galeria">Galería</a><a class="recruitment-nav" href="#reclutamiento">Únete al clan</a><button type="button" class="members-link" aria-haspopup="dialog" aria-controls="miembros">Portal Miembros</button>
     </nav>
   </header>
   <main id="contenido">
@@ -56,7 +56,23 @@
     <section class="manifesto section reveal" aria-label="Nuestro manifiesto"><p class="eyebrow">NUESTRO MANIFIESTO</p><blockquote><p>Hay facciones que siguen órdenes.<br>Hay facciones que siguen ideales.</p><p>Y luego estamos nosotros,<br><span>con nuestras propias reglas.</span></p><p>Y quizás por eso somos<br>difíciles de detener.</p></blockquote></section>
     <section id="filosofia" class="section philosophy reveal" aria-labelledby="philosophy-title"><div class="section-heading"><p class="eyebrow">FILOSOFÍA</p><h2 id="philosophy-title">Lo que nos sostiene.</h2></div><div class="pillars"><article><h3>Autonomía</h3><p>Cada escuadrón desarrolla su propia identidad y organización dentro de la estructura del clan.</p></article><article><h3>Disciplina</h3><p>Desarrollamos continuamente nuestras habilidades y actuamos con responsabilidad, dentro y fuera del campo.</p></article><article><h3>Respeto</h3><p>La ética deportiva, el autocontrol y el respeto hacia otros jugadores son fundamentales.</p></article></div></section>
     <section id="escuadrones" class="section reveal" aria-labelledby="squads-title"><div class="section-heading section-heading-row"><div><p class="eyebrow">ESCUADRONES</p><h2 id="squads-title">Diferentes identidades.<br>Una misma comunidad.</h2></div><p>El carácter de cada escuadrón.<br>La esencia de Anástasi.</p></div><div id="squad-list" class="squad-list"><div class="empty-state"><div><h3>Un lugar para cada identidad.</h3><p>Aquí aparecerán los escuadrones con miembros aprobados.</p></div></div></div></section>
+    <section id="reclutamiento" class="section recruitment-section" aria-labelledby="recruitment-title">
+      <div class="recruitment-content">
+        <div>
+          <h2 id="recruitment-title">Únete a Anástasi</h2>
+          <p>¿Te interesa jugar con Anástasi? Conoce el proceso de ingreso en nuestro grupo de WhatsApp.</p>
+        </div>
+        <a class="community-link" href="https://chat.whatsapp.com/HjlvJGltky36cUhrEZqiAN">Abrir grupo de WhatsApp <span aria-hidden="true">↗</span></a>
+      </div>
+    </section>
     <section id="galeria" class="section gallery reveal" aria-labelledby="gallery-title"><div class="section-heading section-heading-row"><div><p class="eyebrow">GALERÍA</p><h2 id="gallery-title">Lo que vivimos.</h2></div><p>El campo. El equipo. Los momentos.</p></div><div class="gallery-filters" role="group" aria-label="Filtrar galería"><button data-filter="all" aria-pressed="true">Todo</button><button data-filter="photo" aria-pressed="false">Fotografías</button><button data-filter="video" aria-pressed="false">Videos</button><span id="gallery-count">0 publicaciones</span></div><div id="gallery-list" class="gallery-list" aria-live="polite"><div class="gallery-empty"><svg width="42" height="42" viewBox="0 0 42 42" fill="none" aria-hidden="true"><rect x="5" y="8" width="32" height="26" rx="2" stroke="currentColor"/><circle cx="15" cy="17" r="3" stroke="currentColor"/><path d="m6 30 10-9 7 6 6-5 8 8" stroke="currentColor"/></svg><h3>Las historias están por llegar.</h3><p>Este será el espacio de nuestras fotografías y videos.<br>El contenido aprobado estará disponible para todos.</p></div></div></section>
+    <section id="sponsor" class="section sponsor-section" aria-labelledby="sponsor-title">
+      <div class="sponsor-content">
+        <h2 id="sponsor-title">Sponsor oficial</h2>
+        <img class="sponsor-logo" src="assets/images/branding/xtreme-airsoft.png" alt="Xtreme Airsoft Puerto Rico" width="450" height="300" loading="lazy" decoding="async">
+        <a class="sponsor-link" href="https://www.xtremeairsoftpr.shop/" aria-label="Visitar tienda de XtremeAirsoft">Visitar tienda <span aria-hidden="true">↗</span></a>
+      </div>
+    </section>
   </main>
   <footer class="footer"><div class="footer-inner"><div class="footer-top"><a class="brand" href="#inicio"><img src="assets/images/branding/Chango2.png" alt="Emblema de Anástasi" width="48" height="48" loading="lazy"><span>ANÁSTASI</span></a><p>Comunidad de Airsoft<br>Puerto Rico</p><nav aria-label="Navegación al pie"><a href="#nosotros">Nosotros</a><a href="#escuadrones">Escuadrones</a><a href="#galeria">Galería</a></nav></div><div class="footer-bottom"><span>© <span id="year">2026</span> Anástasi.</span><span>Redes oficiales · Próximamente</span><a href="#inicio">Volver al inicio ↑</a></div></div></footer>
   <dialog id="miembros" class="portal-dialog" aria-labelledby="portal-title">
