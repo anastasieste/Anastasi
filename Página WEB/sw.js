@@ -1,5 +1,5 @@
 // Aumentar VERSION cada vez que cambien los archivos de la estructura.
-const VERSION = 'anastasi-v1.15.0';
+const VERSION = 'anastasi-v1.16.0';
 const CACHE = `${VERSION}-${self.registration.scope}`;
 const SHELL = [
   './', './index.html', './css/styles.css?v=1.15', './js/app.js?v=1.14', './js/account.js', './js/account.js?v=1.14', './js/member-menu.js?v=1.14',

@@ -77,17 +77,20 @@ export function renderSquads(root, squads, loadMembers, avatarUrl) {
 
 function rosterMember(member, squad, avatarUrl) {
   const row = node('li', '', 'squad-roster-member');
+  const avatar = node('span', '', 'avatar');
+  const picture = document.createElement('img');
+  const fallback = 'assets/images/branding/default-avatar.png';
+  picture.alt = '';
+  picture.loading = 'lazy';
+  picture.decoding = 'async';
   if (member.has_avatar) {
-    const avatar = node('span', '', 'avatar');
-    const picture = document.createElement('img');
-    picture.alt = '';
-    picture.loading = 'lazy';
-    picture.decoding = 'async';
-    picture.addEventListener('error', () => avatar.remove(), { once: true });
+    picture.addEventListener('error', () => { picture.src = fallback; }, { once: true });
     picture.src = avatarUrl(squad, member.callsign);
-    avatar.append(picture);
-    row.append(avatar);
+  } else {
+    picture.src = fallback;
   }
+  avatar.append(picture);
+  row.append(avatar);
   row.append(node('strong', member.callsign));
   return row;
 }

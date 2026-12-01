@@ -91,7 +91,7 @@ if (emailChange) {
       history.replaceState(null, '', location.pathname);
       submit.hidden = true;
       formMessage(emailChange, result.access_token
-        ? 'Tu correo se actualizó. Puedes consultarlo en Mi perfil.'
+        ? 'Tu correo se actualizó. Puedes consultarlo en Mi Perfil.'
         : 'Confirmación registrada. Si queda otro enlace por confirmar, ábrelo desde el otro buzón.');
     });
   });

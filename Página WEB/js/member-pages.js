@@ -2,6 +2,7 @@ import { account, accountsReady, formMessage, initializeAccountForms, submitAcco
 import { setupMemberMenu } from './member-menu.js?v=1.14';
 import { setupSiteNavigation } from './site-navigation.js';
 import { galleryItems } from './data/content.js?v=1.2';
+import { setupAvatarCrop } from './avatar-crop.js';
 
 const page = document.body.dataset.memberPage;
 const status = document.querySelector('.member-page-status');
@@ -47,10 +48,13 @@ const avatarObserver = 'IntersectionObserver' in window && new IntersectionObser
   }
 }, { rootMargin: '120px' });
 
-function avatarFor(member, large = false, fallback = false) {
-  const initials = fallback ? member.callsign.slice(0, 2).toUpperCase() : '';
-  const avatar = node('span', initials, large ? 'avatar avatar-large' : 'avatar');
+function avatarFor(member, large = false) {
+  const avatar = node('span', '', large ? 'avatar avatar-large' : 'avatar');
   avatar.setAttribute('aria-hidden', 'true');
+  const placeholder = document.createElement('img');
+  placeholder.alt = '';
+  placeholder.src = 'assets/images/branding/default-avatar.png';
+  avatar.append(placeholder);
   if (member.has_avatar) {
     if (large || !avatarObserver) queueMicrotask(() => showAvatar(avatar, member));
     else {
@@ -66,7 +70,7 @@ function memberCards(members) {
   for (const member of members) {
     const card = node('a', '', 'member-tile');
     card.href = 'perfil.html?miembro=' + encodeURIComponent(member.id);
-    if (member.has_avatar) card.append(avatarFor(member));
+    card.append(avatarFor(member));
     card.append(node('strong', member.callsign));
     grid.append(card);
   }
@@ -130,15 +134,12 @@ async function activity(container, memberId, own = false) {
 }
 
 function showIdentity(member, own = false) {
-  document.querySelector('.profile-kicker').textContent = own ? 'MI PERFIL' : 'PERFIL DE MIEMBRO';
+  document.querySelector('.profile-kicker').textContent = own ? '' : 'PERFIL DE MIEMBRO';
+  document.querySelector('.profile-banner').classList.toggle('profile-banner-own', own);
   const avatar = document.querySelector('.profile-avatar');
-  const show = own || member.has_avatar;
-  avatar.hidden = !show;
-  avatar.parentElement.classList.toggle('profile-banner-no-avatar', !show);
-  if (show) avatar.replaceChildren(avatarFor(member, true, own));
-  else avatar.replaceChildren();
+  avatar.replaceChildren(avatarFor(member, true));
   document.querySelector('.profile-callsign').textContent = member.callsign;
-  document.querySelector('.profile-squad').textContent = member.squad;
+  document.querySelector('.profile-squad').textContent = own ? '' : member.squad;
   const biography = document.querySelector('.profile-bio');
   biography.textContent = member.biography || '';
   biography.hidden = !member.biography;
@@ -174,38 +175,43 @@ async function renderOwnProfile() {
   });
 
   const avatar = document.querySelector('#avatar-form');
+  const input = avatar.elements.avatar;
   const remove = avatar.querySelector('[data-remove-avatar]');
+  let croppedPhoto;
   remove.hidden = !self.has_avatar;
-  bindForm(avatar, 'Guardando foto…', async ({ avatar: file }) => {
-    if (!file?.size || file.size > 2 * 1024 * 1024 || !imageTypes.has(file.type)) {
-      throw new Error('Selecciona una imagen JPG, PNG o WebP de hasta 2 MB.');
-    }
+  setupAvatarCrop(input, document.querySelector('.avatar-crop'), file => {
+    croppedPhoto = file;
+    formMessage(avatar, 'Recorte listo. Pulsa «Guardar foto» para actualizar tu avatar.');
+  }, message => formMessage(avatar, message, true));
+  bindForm(avatar, 'Guardando foto…', async () => {
+    if (!croppedPhoto) throw new Error('Elige y recorta una foto primero.');
+    input.disabled = remove.disabled = true;
     try {
-      const bitmap = await createImageBitmap(file);
-      const tooLarge = bitmap.width > 4096 || bitmap.height > 4096;
-      bitmap.close();
-      if (tooLarge) throw new Error();
-    } catch { throw new Error('Usa una imagen válida de hasta 4096 píxeles por lado.'); }
-    await account.uploadAvatar(self.id, file);
-    self.has_avatar = true;
-    remove.hidden = false;
-    avatar.reset();
-    document.querySelector('.profile-avatar').replaceChildren(avatarFor(self, true, true));
-    formMessage(avatar, 'Foto actualizada.');
+      await account.uploadAvatar(self.id, croppedPhoto);
+      croppedPhoto = undefined;
+      self.has_avatar = true;
+      remove.hidden = false;
+      document.querySelector('.profile-avatar').replaceChildren(avatarFor(self, true));
+      formMessage(avatar, 'Foto actualizada.');
+    } finally {
+      input.disabled = remove.disabled = false;
+    }
   });
   remove.addEventListener('click', async () => {
     const submit = avatar.querySelector('[type="submit"]');
     if (submit.disabled || !window.confirm('¿Eliminar tu foto de perfil?')) return;
-    remove.disabled = submit.disabled = true;
+    input.disabled = remove.disabled = submit.disabled = true;
     try {
       await account.removeAvatar(self.id);
+      croppedPhoto = undefined;
       self.has_avatar = false;
       remove.hidden = true;
-      document.querySelector('.profile-avatar').replaceChildren(avatarFor(self, true, true));
+      document.querySelector('.profile-avatar').replaceChildren(avatarFor(self, true));
+      input.disabled = false;
       avatar.elements.avatar.focus();
       formMessage(avatar, 'Foto eliminada.');
     } catch (error) { formMessage(avatar, error.message, true); }
-    finally { remove.disabled = submit.disabled = false; }
+    finally { input.disabled = remove.disabled = submit.disabled = false; }
   });
 
   const email = document.querySelector('#email-form');

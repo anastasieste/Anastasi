@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#050505">
   <meta name="referrer" content="no-referrer">
-  <title>Mi perfil · Anástasi</title>
+  <title>Mi Perfil · Anástasi</title>
   <link rel="icon" href="assets/images/branding/Chango2.png" type="image/png">
-  <link rel="stylesheet" href="css/styles.css?v=1.13">
-  <script type="module" src="js/member-pages.js?v=1.14"></script>
+  <link rel="stylesheet" href="css/styles.css?v=1.17">
+  <script type="module" src="js/member-pages.js?v=1.17"></script>
 </head>
 <body data-member-page="profile">
   <a class="skip-link" href="#contenido">Saltar al contenido</a>
@@ -31,7 +31,7 @@
         </div>
       </header>
       <div id="own-profile" class="profile-layout" hidden>
-        <nav class="profile-navigation" aria-label="Secciones de mi perfil">
+        <nav class="profile-navigation" aria-label="Secciones de Mi Perfil">
           <a href="#general">General</a><a href="#seguridad">Seguridad</a><a href="#privacidad">Privacidad</a><a href="#actividad">Mi actividad</a><a href="#escuadron">Mi escuadrón</a>
         </nav>
         <div class="profile-sections">
@@ -39,12 +39,10 @@
             <h2 id="general-title">General</h2>
             <dl class="profile-facts">
               <div><dt>Callsign</dt><dd data-self="callsign"></dd></div>
-              <div><dt>Escuadrón</dt><dd data-self="squad"></dd></div>
             </dl>
             <form id="avatar-form" class="account-form" method="post">
               <label>Foto de perfil
-                <input name="avatar" type="file" accept="image/jpeg,image/png,image/webp" required>
-                <small>JPG, PNG o WebP. Máximo 2 MB.</small>
+                <input name="avatar" type="file" accept="image/*">
               </label>
               <div class="member-actions">
                 <button type="submit" class="account-submit" disabled>Guardar foto</button>
@@ -53,6 +51,7 @@
               <p class="form-message" role="status"></p>
             </form>
             <form id="profile-form" class="account-form" method="post">
+              <h3>Datos personales</h3>
               <label>Nombre y apellido <input name="full_name" autocomplete="name" minlength="3" maxlength="100" required></label>
               <label>Biografía <textarea name="biography" rows="4" maxlength="500"></textarea></label>
               <label>Información adicional <textarea name="details" rows="3" maxlength="300"></textarea></label>
@@ -87,11 +86,14 @@
             <h2 id="privacy-title">Privacidad</h2>
             <p>Tu callsign aparece en Escuadrones. Tu correo se mantiene privado.</p>
             <form id="privacy-form" class="account-form privacy-form" method="post">
-              <label><input type="checkbox" name="show_avatar"> Mostrar mi avatar</label>
-              <label><input type="checkbox" name="show_biography"> Mostrar mi biografía</label>
-              <label><input type="checkbox" name="show_full_name"> Mostrar mi nombre real</label>
-              <label><input type="checkbox" name="show_details"> Mostrar mi información adicional</label>
-              <label><input type="checkbox" name="show_activity"> Mostrar mi actividad publicada en mi perfil</label>
+              <fieldset class="profile-visibility">
+                <legend>Visibilidad del perfil</legend>
+                <label><input type="checkbox" name="show_avatar"> Mostrar mi avatar</label>
+                <label><input type="checkbox" name="show_biography"> Mostrar mi biografía</label>
+                <label><input type="checkbox" name="show_full_name"> Mostrar mi nombre real</label>
+                <label><input type="checkbox" name="show_details"> Mostrar mi información adicional</label>
+                <label><input type="checkbox" name="show_activity"> Mostrar mi actividad publicada en mi perfil</label>
+              </fieldset>
               <button type="submit" class="account-submit" disabled>Guardar privacidad</button>
               <p class="form-message" role="status"></p>
             </form>
@@ -135,5 +137,22 @@
       </div>
     </div>
   </main>
+  <dialog class="avatar-crop" aria-labelledby="avatar-crop-title">
+    <h2 id="avatar-crop-title">Recortar foto de perfil</h2>
+    <p>Arrastra la foto o usa los controles. El círculo muestra lo que se verá en el perfil.</p>
+    <div class="avatar-crop-frame" aria-hidden="true">
+      <canvas width="512" height="512"></canvas>
+    </div>
+    <div class="avatar-crop-controls">
+      <label>Zoom <input type="range" name="zoom" min="1" max="4" step="0.01" value="1"></label>
+      <label>Posición horizontal <input type="range" name="horizontal" min="0" max="1000" value="500"></label>
+      <label>Posición vertical <input type="range" name="vertical" min="0" max="1000" value="500"></label>
+    </div>
+    <p class="form-message" role="status"></p>
+    <div class="member-actions">
+      <button type="button" class="account-submit" data-use-crop>Usar recorte</button>
+      <button type="button" class="avatar-crop-cancel" data-cancel-crop>Cancelar</button>
+    </div>
+  </dialog>
 </body>
 </html>
