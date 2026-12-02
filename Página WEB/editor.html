@@ -8,7 +8,7 @@
   <title>Editor · Anástasi</title>
   <link rel="icon" href="assets/images/branding/Chango2.png" type="image/png">
   <link rel="stylesheet" href="css/styles.css?v=1.13">
-  <link rel="stylesheet" href="css/editor.css?v=1.7">
+  <link rel="stylesheet" href="css/editor.css?v=1.8">
   <script type="module" src="js/member-pages.js?v=1.14"></script>
 </head>
 <body data-member-page="editor">
@@ -18,37 +18,49 @@
     <button type="button" class="members-link">Portal Miembros</button>
   </header>
   <main id="contenido" class="member-page">
-    <p class="eyebrow">ANÁSTASI · PORTAL MIEMBROS</p>
     <h1>Editor</h1>
     <p class="member-page-status" role="status">Comprobando sesión…</p>
     <a class="account-submit member-page-signin" href="./#portal" hidden>Abrir Portal Miembros</a>
     <section class="member-private video-editor" aria-label="Editor de video" hidden>
       <div class="video-source">
-        <label>Video fuente <input type="file" id="video-file" accept="video/*,.mp4,.mov,.m4v,.webm"></label>
-        <p class="member-meta" id="video-source-name">Duración máxima: 20 minutos</p>
+        <label class="video-file-picker">
+          <input class="sr-only" type="file" id="video-file" accept="video/*,.mp4,.mov,.m4v,.webm" aria-describedby="video-source-name">
+          <span>Elegir video</span>
+        </label>
+        <p id="video-source-name" role="status">Duración máxima: 20 minutos</p>
       </div>
       <div class="video-workspace">
         <section class="video-player" aria-label="Vista previa">
-          <video id="editor-player" controls playsinline preload="metadata"></video>
-          <div class="video-track-heading"><h2>Clips del montaje</h2><output id="video-summary" aria-live="polite">0 clips</output></div>
-          <div id="video-track" class="video-track" aria-hidden="true"></div>
+          <div class="video-stage">
+            <video id="editor-player" controls playsinline preload="metadata" aria-label="Video fuente"></video>
+            <p class="video-stage-empty">Elige un video para empezar el montaje</p>
+          </div>
+          <div class="video-timeline">
+            <h2>Clips del montaje</h2>
+            <div id="video-track" class="video-track" aria-hidden="true"></div>
+          </div>
         </section>
         <section class="member-panel video-events" aria-labelledby="video-events-title">
           <h2 id="video-events-title">Eventos</h2>
           <ul id="video-events" class="video-event-list"></ul>
+          <p class="video-events-empty">Los eventos que añadas aparecerán aquí.</p>
           <form id="video-event-form" class="account-form">
             <fieldset class="video-fields" disabled>
               <label class="video-wide">Tipo<select name="type"><option>Kill</option><option>Combate</option><option>Otro</option></select></label>
               <label class="video-wide" id="video-other" hidden>Nombre<input name="name" maxlength="40"></label>
-              <label>Inicio<input name="start" inputmode="numeric" placeholder="0:00" required></label>
-              <label id="video-end" hidden>Fin<input name="end" inputmode="numeric" placeholder="0:00"></label>
+              <div class="video-time-field video-wide">
+                <label>Inicio<input name="start" inputmode="numeric" placeholder="0:00" required></label>
+                <button class="account-submit video-secondary" id="video-mark-start" type="button">Marcar inicio</button>
+              </div>
+              <div id="video-end" class="video-time-field video-wide" hidden>
+                <label>Fin<input name="end" inputmode="numeric" placeholder="0:00"></label>
+                <button class="account-submit video-secondary" id="video-mark-end" type="button" hidden>Marcar fin</button>
+              </div>
               <label>Antes (seg)<input name="before" type="number" min="0" max="600" required value="7"></label>
               <label>Después (seg)<input name="after" type="number" min="0" max="600" required value="3"></label>
               <div class="video-actions video-wide">
-                <button class="account-submit" id="video-mark-start" type="button">Marcar inicio</button>
-                <button class="account-submit" id="video-mark-end" type="button" hidden>Marcar fin</button>
                 <button class="account-submit" id="video-save" type="submit">Añadir evento</button>
-                <button class="account-submit" id="video-remove" type="button" hidden>Eliminar</button>
+                <button class="account-submit video-secondary" id="video-remove" type="button" hidden>Eliminar</button>
               </div>
             </fieldset>
             <p class="form-message" role="status"></p>
@@ -56,8 +68,9 @@
         </section>
       </div>
       <div class="video-publish">
+        <output id="video-summary" aria-live="polite">0 clips</output>
         <div class="video-actions">
-          <button type="button" class="account-submit" id="video-export" disabled>Exportar MP4</button>
+          <button type="button" class="account-submit video-secondary" id="video-export" disabled>Exportar MP4</button>
           <button type="button" class="account-submit video-primary" id="video-submit" disabled>Enviar a revisión</button>
         </div>
         <progress id="video-progress" max="100" aria-label="Progreso de subida" hidden></progress>
