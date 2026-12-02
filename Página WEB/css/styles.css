@@ -112,7 +112,7 @@ button:disabled { cursor: default; opacity: .4; }
   transition: color .2s, border-color .2s;
 }
 
-.header nav a:hover, .footer a:hover, .text-link:hover { color: var(--terracotta-light); }
+.header nav a:hover, .footer a:hover { color: var(--terracotta-light); }
 
 .header nav a[aria-current]::after {
   content: "";
@@ -129,25 +129,18 @@ button:disabled { cursor: default; opacity: .4; }
   border: 1px solid var(--accent-line);
 }
 
-.members-link span, .text-link span { color: var(--terracotta-light); }
+.members-link span { color: var(--terracotta-light); }
 .members-link:is(:hover, :focus-visible), .menu-toggle:focus-visible { border-color: var(--terracotta-light); }
 .members-link:focus-visible, .menu-toggle:focus-visible { outline: 0; }
 .menu-toggle { display: none; }
 
 .hero { overflow: hidden; }
 
-.hero-top, .hero-foot, .section, .footer-inner {
+.hero-top, .section, .footer-inner {
   width: min(100% - var(--gutter) * 2, 1440px);
   margin-inline: auto;
 }
 
-.hero-top {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: end;
-  gap: 30px;
-  padding: clamp(30px, 4vw, 64px) 0 28px;
-}
 
 .eyebrow {
   font-size: 11px;
@@ -157,33 +150,11 @@ button:disabled { cursor: default; opacity: .4; }
   color: var(--terracotta-light);
 }
 
-.hero-name {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  letter-spacing: .32em;
-}
-
-.hero-name::before {
-  content: "";
-  width: 36px;
-  height: 2px;
-  background: var(--terracotta);
-}
-
 .hero h1 {
   font: 400 clamp(53px, 9.25vw, 165px)/.96 var(--display);
   letter-spacing: -.045em;
   margin-top: .1em;
 }
-
-.hero-context {
-  border-left: 1px solid var(--accent-line);
-  padding-left: clamp(14px, 2vw, 30px);
-  margin-bottom: 6px;
-}
-
-.hero-context p + p { margin-top: 7px; color: var(--muted); font-size: 14px; }
 
 .carousel {
   --card-width: min(74vw, 1216px);
@@ -289,35 +260,6 @@ button:disabled { cursor: default; opacity: .4; }
   .carousel-arrow:hover { color: var(--terracotta-light); border-color: var(--terracotta); }
 }
 
-.hero-foot {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
-  padding: 20px 0;
-  color: var(--muted);
-  font-size: 10px;
-  letter-spacing: .15em;
-}
-
-.hero-foot a, .text-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 16px;
-  min-height: 44px;
-  font-size: 12px;
-  letter-spacing: .06em;
-  color: var(--text);
-}
-
-.hero-foot a {
-  padding: 0 14px;
-  border: 1px solid var(--accent-line);
-  transition: border-color .2s;
-}
-
-.hero-foot a:hover { border-color: var(--terracotta-light); }
-.hero-foot a span { color: var(--terracotta-light); }
 .no-script { text-align: center; padding: 20px; color: var(--muted); }
 
 .section {
@@ -392,7 +334,6 @@ button:disabled { cursor: default; opacity: .4; }
 .identity h2 { font-size: clamp(36px, 7vw, 105px); }
 .motto { margin-top: 20px; color: var(--muted); font-size: clamp(17px, 2.2vw, 30px); }
 .motto span, .manifesto blockquote span { color: var(--terracotta-light); }
-.text-link { margin-top: 17px; border-bottom: 1px solid var(--accent-line); }
 
 .about {
   display: grid;
@@ -656,18 +597,13 @@ dialog::backdrop { background: #000c; }
   .header nav a[aria-current]::after { width: 20px; right: auto; }
   .members-link { justify-content: space-between; margin-top: 8px; padding-inline: 14px; }
 
-  .hero-top { grid-template-columns: 1fr; gap: 13px; padding-bottom: 18px; }
   .hero h1 { font-size: clamp(51px, 13.8vw, 106px); }
-  .hero-context { padding-left: 10px; margin-bottom: 0; }
-  .hero-context p + p { display: none; }
 
   .carousel { --card-width: 86vw; --reflection-height: 34px; }
   .carousel-stage { perspective: 900px; }
   .carousel-card[data-position="-1"] { transform: translate3d(-91%, 0, -85px) rotateY(14deg) scale(.92); }
   .carousel-card[data-position="1"] { transform: translate3d(91%, 0, -85px) rotateY(-14deg) scale(.92); }
 
-  .hero-foot { justify-content: flex-end; }
-  .hero-foot > span { display: none; }
 
   .identity { grid-template-columns: 1fr; text-align: left; gap: 20px; }
   .identity-logo { width: min(40vw, 156px); justify-self: start; }
@@ -1074,3 +1010,59 @@ html:has(body[data-member-page="profile"]) { scrollbar-gutter: stable; }
   .member-header .brand span { font-size: 11px; }
 }
 @media (prefers-reduced-motion: reduce) { .member-options { animation: none; } }
+
+/* Portada de Anástasi. Método Unslop de Damir Sokolovsky, CC BY 4.0. */
+.hero .hero-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 12px;
+  padding-block: clamp(32px, 4vw, 56px) clamp(24px, 3vw, 40px);
+}
+
+.hero .hero-top h1 {
+  margin: 0;
+}
+
+.hero-description {
+  color: var(--muted);
+  font-size: clamp(16px, 1.6vw, 22px);
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 24px;
+  margin-top: 8px;
+}
+
+.hero-actions a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 600;
+  transition: color .18s ease-out, background-color .18s ease-out;
+}
+
+.hero-actions .hero-join {
+  padding-inline: 16px;
+  border-radius: 4px;
+  background: var(--text);
+  color: var(--black);
+}
+
+.hero-actions .hero-join:hover { background: var(--terracotta-light); }
+.hero-discover { text-decoration: underline; text-underline-offset: 4px; }
+.hero-discover:hover { color: var(--terracotta-light); }
+.hero .carousel { margin-block-end: clamp(24px, 3vw, 40px); }
+
+.identity-logo { mix-blend-mode: lighten; }
+.manifesto blockquote { font-family: var(--font); }
+
+@media (max-width: 480px) {
+  .hero .hero-top { gap: 8px; }
+  .hero-actions { gap: 4px 16px; }
+}
