@@ -1055,7 +1055,11 @@ html:has(body[data-member-page="profile"]) { scrollbar-gutter: stable; }
 }
 
 .hero-actions .hero-join:hover { background: var(--terracotta-light); }
-.hero-discover { text-decoration: underline; text-underline-offset: 4px; }
+.hero-actions .hero-discover {
+  font-weight: 500;
+  text-decoration: underline 1px var(--accent-line);
+  text-underline-offset: 5px;
+}
 .hero-discover:hover { color: var(--terracotta-light); }
 .hero .carousel { margin-block-end: clamp(24px, 3vw, 40px); }
 
