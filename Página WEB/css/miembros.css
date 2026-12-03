@@ -1,0 +1,90 @@
+/* Directorio de Anástasi. Método Unslop de Damir Sokolovsky, CC BY 4.0. */
+[data-member-page="directory"] .member-page {
+  width: min(100% - 32px, 1040px);
+  margin-block: clamp(24px, 4vw, 48px);
+}
+
+[data-member-page="directory"] .member-page h1 {
+  margin: 0 0 8px;
+  font-size: clamp(32px, 4vw, 48px);
+  font-weight: 600;
+}
+
+
+[data-member-page="directory"] .member-directory {
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.member-directory .squad-panel {
+  padding: 0;
+  border-radius: 8px;
+  background: var(--background);
+  box-shadow: none;
+}
+
+.member-directory .squad-panel[open] { border-color: var(--accent-line); }
+
+.member-directory .squad-panel summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 12px 16px;
+  border-radius: 7px;
+}
+
+.member-directory .squad-panel summary::-webkit-details-marker { display: none; }
+.member-directory .squad-panel summary:hover { background: var(--surface); }
+.member-directory .squad-panel[open] summary { border-bottom: 1px solid var(--line); border-radius: 7px 7px 0 0; }
+
+.member-directory .squad-panel summary::after {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin: 0 4px 4px;
+  border-right: 1.5px solid var(--muted);
+  border-bottom: 1.5px solid var(--muted);
+  transform: rotate(45deg);
+}
+
+.member-directory .squad-panel[open] summary::after {
+  margin-block: 4px 0;
+  border-color: var(--terracotta-light);
+  transform: rotate(225deg);
+}
+
+.member-directory .squad-identity { min-width: 0; gap: 4px 12px; }
+.member-directory .squad-identity strong { font-size: 18px; font-weight: 600; overflow-wrap: anywhere; min-width: 0; }
+.member-directory .squad-identity span { font-size: 13px; font-variant-numeric: tabular-nums; }
+.member-directory .squad-panel > p { padding: 12px 16px 0; color: var(--muted); font-size: 14px; }
+
+.member-directory .member-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 16px;
+  margin: 0;
+  padding: 4px 16px 8px;
+}
+
+.member-directory .member-tile {
+  min-height: 56px;
+  padding: 8px 4px;
+  gap: 12px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+}
+
+.member-directory .member-tile:hover { color: var(--terracotta-light); }
+.member-directory .member-tile strong { font-size: 15px; font-weight: 500; }
+.member-directory .member-tile .avatar { width: 36px; border-color: var(--line); }
+
+@media (max-width: 760px) {
+  .member-directory .member-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 480px) {
+  .member-directory .member-grid { grid-template-columns: minmax(0, 1fr); }
+}

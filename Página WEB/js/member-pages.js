@@ -77,7 +77,7 @@ function memberCards(members) {
   return grid;
 }
 
-function squadHeading(squad, count) {
+function squadHeading(squad, count, name = squad.display_name || squad.code) {
   const title = node('span', '', 'squad-identity');
   if (squad.badge_file && /^[a-z\d_-]+\.(png|webp|jpe?g|avif)$/i.test(squad.badge_file)) {
     const badge = document.createElement('img');
@@ -85,7 +85,6 @@ function squadHeading(squad, count) {
     badge.src = 'assets/images/squads/' + squad.badge_file;
     title.append(badge);
   }
-  const name = squad.display_name || squad.code;
   title.append(node('strong', name), node('span', count + (count === 1 ? ' integrante' : ' integrantes')));
   return title;
 }
@@ -102,8 +101,10 @@ async function renderDirectory() {
     const group = roster.get(squad.code);
     if (!group?.length) continue;
     const panel = node('details', '', 'squad-panel');
+    panel.open = !directory.children.length;
     const summary = node('summary');
-    summary.append(squadHeading(squad, group.length));
+    const name = (squad.display_name || squad.code).trim().replace(/^escuadr[oó]n(?:\s*[:·–—-]\s*|\s+|$)/iu, '');
+    summary.append(squadHeading(squad, group.length, name || squad.code));
     panel.append(summary);
     if (squad.description) panel.append(node('p', squad.description, 'member-preformatted'));
     panel.append(memberCards(group));
