@@ -3,6 +3,8 @@ import { reviewOutro, uploadContent } from './content-transfer.js?v=1.14';
 import { captureVideoCover } from './video-cover.js';
 
 const maxVideoDuration = 120;
+const maxPhotos = 10;
+const maxPhotoBytes = 10 * 1024 * 1024;
 
 const types = new Map([
   ['mp4', 'video/mp4'], ['mov', 'video/quicktime'], ['webm', 'video/webm'],
@@ -15,7 +17,7 @@ export function setupContentUpload() {
   const drop = byId('drop');
   const pick = byId('pick');
   const remove = byId('remove');
-  const photo = byId('photo');
+  const photos = byId('photos');
   const video = byId('video');
   const status = byId('status');
   const progress = byId('progress');
@@ -24,8 +26,8 @@ export function setupContentUpload() {
   const form = dialog.querySelector('form');
   const titleInput = form.elements.title;
   const notice = byId('notice');
-  let selection;
-  let sourceUrl;
+  let entries = [];
+  let batchTitle = '';
   let busy = false;
   let preparing = false;
 
@@ -35,62 +37,130 @@ export function setupContentUpload() {
   }
 
   function controls() {
-    send.disabled = busy || preparing || !selection?.ready;
+    send.disabled = busy || preparing || !entries.length || entries.some(entry => !entry.ready);
     remove.disabled = pick.disabled = busy || preparing;
+    for (const button of photos.querySelectorAll('button')) button.disabled = busy || preparing;
+  }
+
+  function reflectSelection() {
+    const entry = entries[0];
+    const isVideo = entry?.isVideo;
+    byId('selection').hidden = !entry;
+    byId('video-preview').hidden = !isVideo;
+    photos.hidden = !entry || isVideo;
+    byId('count').textContent = !entry || isVideo ? '' : entries.length + ' de 10 fotos';
+    controls();
   }
 
   function clear() {
     video.pause();
     video.removeAttribute('src');
     video.load();
-    photo.removeAttribute('src');
-    if (sourceUrl) URL.revokeObjectURL(sourceUrl);
-    selection = sourceUrl = undefined;
-    byId('selection').hidden = photo.hidden = video.hidden = true;
+    for (const entry of entries) URL.revokeObjectURL(entry.url);
+    entries = [];
+    batchTitle = '';
+    photos.replaceChildren();
     progress.hidden = true;
-    controls();
+    reflectSelection();
   }
 
-  function select(file) {
-    if (!file || busy || preparing) return;
-    clear();
-    const mime = types.get(file.name.split('.').at(-1).toLowerCase());
-    const isVideo = mime?.startsWith('video/');
-    if (!mime || !file.size || (!isVideo && file.size > 10 * 1024 * 1024)) {
-      message('Elige un MP4, MOV o WebM, o una foto JPG, PNG o WebP de hasta 10 MB.', true);
+  function removePhoto(entry) {
+    entries = entries.filter(item => item !== entry);
+    URL.revokeObjectURL(entry.url);
+    entry.card.remove();
+    reflectSelection();
+  }
+
+  function showPhoto(entry) {
+    const card = document.createElement('li');
+    const image = document.createElement('img');
+    const caption = document.createElement('div');
+    const name = document.createElement('span');
+    const button = document.createElement('button');
+    image.alt = '';
+    name.textContent = entry.file.name;
+    button.type = 'button';
+    button.className = 'content-quiet';
+    button.textContent = 'Quitar';
+    button.setAttribute('aria-label', 'Quitar ' + entry.file.name);
+    button.addEventListener('click', () => {
+      const next = card.nextElementSibling || card.previousElementSibling;
+      removePhoto(entry);
+      message('');
+      (next?.querySelector('button') || pick).focus();
+    });
+    image.addEventListener('load', () => {
+      entry.ready = true;
+      controls();
+    }, { once: true });
+    image.addEventListener('error', () => {
+      if (!entries.includes(entry)) return;
+      removePhoto(entry);
+      message('No se pudo abrir «' + entry.file.name + '».', true);
+    }, { once: true });
+    caption.append(name, button);
+    card.append(image, caption);
+    entry.card = card;
+    photos.append(card);
+    image.src = entry.url;
+  }
+
+  function select(files) {
+    if (!files.length || busy || preparing) return;
+    const next = Array.from(files, file => {
+      const mime = types.get(file.name.split('.').at(-1).toLowerCase());
+      return { file, mime, isVideo: mime?.startsWith('video/'), ready: false, transfer: {} };
+    });
+    if (next.length > maxPhotos) {
+      message('Puedes seleccionar hasta 10 fotos por subida.', true);
       return;
     }
-    selection = { file, mime, isVideo, ready: false, title: '', transfer: {} };
-    sourceUrl = URL.createObjectURL(file);
-    byId('selection').hidden = false;
-    byId('name').textContent = file.name;
-    const player = isVideo ? video : photo;
-    player.hidden = false;
-    player.src = sourceUrl;
-    message('Cargando vista previa…');
+    if (next.length > 1 && next.some(entry => entry.isVideo)) {
+      message('Selecciona un solo video o un grupo de fotos.', true);
+      return;
+    }
+    const invalid = next.find(({ file, mime }) => !mime || !file.size);
+    if (invalid) {
+      message('«' + invalid.file.name + '» no es un archivo compatible.', true);
+      return;
+    }
+    const oversized = next.find(({ file, isVideo }) => !isVideo && file.size > maxPhotoBytes);
+    if (oversized) {
+      message('«' + oversized.file.name + '» supera los 10 MB por foto.', true);
+      return;
+    }
+    clear();
+    message('');
+    entries = next;
+    for (const entry of entries) entry.url = URL.createObjectURL(entry.file);
+    reflectSelection();
+    if (entries[0].isVideo) {
+      byId('name').textContent = entries[0].file.name;
+      video.src = entries[0].url;
+    } else {
+      entries.forEach(showPhoto);
+    }
   }
 
-  function previewReady(player) {
-    if (!selection || player.src !== sourceUrl || selection.isVideo !== (player === video)) return;
-    if (player === video && (!Number.isFinite(video.duration) || !video.videoHeight || video.duration > maxVideoDuration)) {
+  video.addEventListener('loadedmetadata', () => {
+    const entry = entries[0];
+    if (!entry?.isVideo || video.src !== entry.url) return;
+    if (!Number.isFinite(video.duration) || !video.videoHeight || video.duration > maxVideoDuration) {
       clear();
       message('Selecciona un video de hasta 2 minutos que se pueda reproducir en tu navegador.', true);
       return;
     }
-    selection.ready = true;
+    entry.ready = true;
     message('');
     controls();
-  }
-
-  photo.addEventListener('load', () => previewReady(photo));
-  video.addEventListener('loadedmetadata', () => previewReady(video));
-  for (const player of [photo, video]) player.addEventListener('error', () => {
-    if (!selection || player.src !== sourceUrl || selection.isVideo !== (player === video)) return;
+  });
+  video.addEventListener('error', () => {
+    if (!entries[0]?.isVideo || video.src !== entries[0].url) return;
     clear();
-    message('No se pudo abrir el archivo. Prueba con un MP4, JPG, PNG o WebP compatible.', true);
+    message('No se pudo abrir el video. Prueba con un MP4 compatible.', true);
   });
   pick.addEventListener('click', () => input.click());
-  input.addEventListener('change', () => { select(input.files[0]); input.value = ''; });
+  input.addEventListener('change', () => { select(input.files); input.value = ''; });
   remove.addEventListener('click', () => { clear(); message(''); pick.focus(); });
   drop.addEventListener('dragover', event => {
     event.preventDefault();
@@ -100,7 +170,7 @@ export function setupContentUpload() {
   drop.addEventListener('drop', event => {
     event.preventDefault();
     drop.classList.remove('is-dragging');
-    select(event.dataTransfer.files[0]);
+    select(event.dataTransfer.files);
   });
 
   send.addEventListener('click', async () => {
@@ -112,7 +182,10 @@ export function setupContentUpload() {
       notice.hidden = !await account.videoNotice().catch(() => true);
       form.elements.skip_notice.checked = false;
       titleInput.setCustomValidity('');
-      titleInput.value = selection.title || selection.file.name.replace(/\.[^.]+$/, '').slice(0, 100);
+      titleInput.readOnly = entries.some(entry => entry.transfer.id);
+      titleInput.value = batchTitle || (entries.length > 1
+        ? 'Fotos de Anástasi'
+        : entries[0].file.name.replace(/\.[^.]+$/, '').slice(0, 100));
       dialog.showModal();
       titleInput.select();
     } finally {
@@ -124,22 +197,24 @@ export function setupContentUpload() {
   titleInput.addEventListener('input', () => titleInput.setCustomValidity(''));
   form.addEventListener('submit', async event => {
     event.preventDefault();
-    if (busy || !selection?.ready) return;
+    if (busy || !entries.length || entries.some(entry => !entry.ready)) return;
     const title = titleInput.value.trim();
     if (!title) {
       titleInput.setCustomValidity('Escribe un título.');
       titleInput.reportValidity();
       return;
     }
-    const entry = selection;
-    if (entry.title !== title && entry.transfer.id) entry.transfer = { cover: entry.transfer.cover };
-    entry.title = title;
+    const videoEntry = entries[0].isVideo;
+    const queue = [...entries];
+    batchTitle = title;
+    let completed = 0;
     busy = true;
     dialog.close();
     controls();
     try {
       if (!notice.hidden && form.elements.skip_notice.checked) await account.videoNotice(false).catch(() => {});
-      if (entry.isVideo && !entry.output) {
+      const entry = queue[0];
+      if (videoEntry && !entry.output) {
         message('Cargando el cierre de Anástasi…');
         const outro = await reviewOutro();
         const { renderVideo } = await import('./video-render.js?v=1.14');
@@ -148,24 +223,34 @@ export function setupContentUpload() {
         const height = Math.max(2, Math.round(video.videoHeight * scale / 2) * 2);
         entry.output = await renderVideo(entry.file, [[0, video.duration * 1000]], height, message, { outro, width });
       }
-      if (entry.isVideo && !('cover' in entry.transfer)) {
+      if (videoEntry && !('cover' in entry.transfer)) {
         message('Preparando carátula…');
         const url = URL.createObjectURL(entry.output);
         try { entry.transfer.cover = await captureVideoCover(url); }
         finally { URL.revokeObjectURL(url); }
       }
-      const payload = entry.output || entry.file.slice(0, entry.file.size, entry.mime);
       progress.value = 0;
       progress.hidden = false;
-      message('Subiendo archivo…');
-      await uploadContent(payload, title, entry.transfer, percent => {
-        progress.value = percent;
-        message(`Subiendo archivo… ${percent} %`);
-      });
+      for (const item of queue) {
+        const label = videoEntry ? 'Subiendo video' : `Subiendo foto ${completed + 1} de ${queue.length}`;
+        message(label + '…');
+        const payload = item.output || item.file.slice(0, item.file.size, item.mime);
+        await uploadContent(payload, title, item.transfer, percent => {
+          progress.value = (completed * 100 + percent) / queue.length;
+          message(`${label}… ${percent} %`);
+        });
+        completed++;
+        if (!videoEntry) removePhoto(item);
+      }
       clear();
-      message('Enviado. Pendiente de revisión.');
+      message(videoEntry ? 'Video enviado a revisión.' : queue.length === 1
+        ? 'Foto enviada a revisión.' : `${queue.length} fotos enviadas a revisión.`);
     } catch (error) {
-      message(error.message || 'No se pudo enviar el archivo. Intenta nuevamente.', true);
+      const limit = !videoEntry && error.status === 429 && error.message?.includes('cinco envíos');
+      const detail = limit ? 'Ya alcanzaste el límite de fotos en preparación o revisión.'
+        : error.message || 'Intenta nuevamente.';
+      const item = queue[completed];
+      message(videoEntry ? detail : `Fotos enviadas: ${completed} de ${queue.length}. No se pudo enviar «${item.file.name}». ${detail}`, true);
     } finally {
       busy = false;
       controls();
