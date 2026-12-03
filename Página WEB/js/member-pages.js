@@ -101,7 +101,6 @@ async function renderDirectory() {
     const group = roster.get(squad.code);
     if (!group?.length) continue;
     const panel = node('details', '', 'squad-panel');
-    panel.open = !directory.children.length;
     const summary = node('summary');
     const name = (squad.display_name || squad.code).trim().replace(/^escuadr[oó]n(?:\s*[:·–—-]\s*|\s+|$)/iu, '');
     summary.append(squadHeading(squad, group.length, name || squad.code));
