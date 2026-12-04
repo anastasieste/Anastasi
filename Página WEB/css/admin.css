@@ -1,0 +1,95 @@
+/* Panel Admin de Anástasi. Método Unslop de Damir Sokolovsky, CC BY 4.0. */
+html:has(.admin-page) { scrollbar-gutter: stable; }
+.admin-page .member-page { width: min(100% - 32px, 1120px); margin-block: clamp(24px, 4vw, 48px); }
+.admin-page .member-page h1 { margin: 0 0 8px; font-size: clamp(32px, 4vw, 48px); font-weight: 600; }
+.admin-page .admin-layout { gap: 20px; margin-top: 20px; }
+.admin-page .admin-layout > .member-panel { border-radius: 8px; padding: clamp(16px, 3vw, 24px); }
+.admin-page .member-panel h2 { font-size: 20px; font-weight: 600; letter-spacing: 0; }
+.admin-page .admin-section-heading { margin-bottom: 12px; }
+
+.admin-page .admin-views {
+  max-width: 100%;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 8px;
+}
+
+.admin-page .admin-layout > .admin-views { margin: 0; justify-self: start; }
+.admin-page .admin-views button {
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 4px;
+  font: inherit;
+  font-size: 14px;
+}
+.admin-page .admin-views button[aria-pressed="true"] { font-weight: 600; }
+.admin-page .admin-filter input { min-height: 44px; border-radius: 6px; font-size: 16px; }
+
+.admin-page :is(.admin-member-list, .application-list, .video-review-list) { gap: 0; }
+.admin-page :is(.admin-account, .application-row, .video-review-list details) {
+  padding: 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: transparent;
+}
+.admin-page :is(.admin-account, .application-row, .video-review-list details) > summary {
+  display: grid;
+  align-items: center;
+  min-height: 60px;
+  gap: 8px 16px;
+  padding: 10px 4px;
+  cursor: pointer;
+}
+.admin-page :is(.admin-account, .application-row, .video-review-list details) > summary:hover { background: var(--surface); }
+.admin-page .application-row > summary { grid-template-columns: minmax(0, 1fr) 6rem 10.5rem 5rem 12px; }
+.admin-page .admin-account > summary,
+.admin-page .admin-column-labels { grid-template-columns: minmax(0, 1fr) minmax(96px, .55fr) 6rem 12px; }
+.admin-page .admin-column-labels { display: grid; gap: 16px; padding: 8px 4px; color: var(--muted); font-size: 13px; }
+.admin-page .admin-identity { grid-row: auto; }
+.admin-page :is(.admin-identity, .application-row summary) strong { font-weight: 600; }
+.admin-page .admin-identity strong::before,
+.admin-page .application-row summary strong::before { content: none; }
+.admin-page summary::-webkit-details-marker { display: none; }
+.admin-page .admin-layout summary::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  margin: 0 2px 4px;
+  border-right: 1.5px solid var(--muted);
+  border-bottom: 1.5px solid var(--muted);
+  transform: rotate(45deg);
+  justify-self: end;
+}
+.admin-page .admin-layout details[open] > summary::after {
+  margin-block: 4px 0;
+  border-color: var(--terracotta-light);
+  transform: rotate(225deg);
+}
+.admin-page .admin-state { justify-self: start; padding: 0; border: 0; font-size: 13px; }
+.admin-page .admin-account-form,
+.admin-page .application-details { margin: 0 0 16px; padding: 16px; border: 1px solid var(--line); border-radius: 6px; background: var(--background); }
+.admin-page .admin-contact { overflow-wrap: anywhere; }
+.admin-page .video-review-list details > summary { grid-template-columns: minmax(0, 1fr) 12px; }
+.admin-page .review-identity { display: grid; gap: 4px; min-width: 0; }
+.admin-page .review-identity > span { color: var(--muted); font-size: 13px; }
+.admin-page .video-review-list .video-actions { margin: 12px 0; }
+.admin-page .video-review-list .video-review-player { border-radius: 6px; max-height: 440px; }
+.admin-page .admin-layout :is(.account-submit, .dialog-close) { border-radius: 6px; font-size: 14px; }
+.admin-page .admin-layout .dialog-close { margin: 0; }
+.admin-page .review-view { background: var(--surface); border-color: var(--line); }
+.admin-page .review-reject { background: transparent; border-color: var(--line); color: var(--terracotta-light); }
+.admin-page .video-review-list .form-message:empty { display: none; }
+
+@media (max-width: 640px) {
+  .admin-page .admin-section-heading { align-items: flex-start; gap: 12px; }
+  .admin-page .admin-column-labels { display: none; }
+  .admin-page .admin-account > summary { grid-template-columns: minmax(0, 1fr) auto 12px; gap: 4px 8px; }
+  .admin-page .admin-account summary .admin-role { grid-column: 1; grid-row: 2; }
+  .admin-page .admin-account summary .admin-state { grid-column: 2; grid-row: 1 / span 2; }
+  .admin-page .admin-account summary::after { grid-column: 3; grid-row: 1 / span 2; }
+  .admin-page .application-row > summary { grid-template-columns: minmax(0, 1fr) auto 12px; gap: 4px 8px; }
+  .admin-page .application-row summary > time { grid-column: 1; grid-row: 2; }
+  .admin-page .application-row summary .pending-badge { grid-column: 2; grid-row: 2; }
+  .admin-page .application-row summary::after { grid-column: 3; grid-row: 1 / span 2; }
+}

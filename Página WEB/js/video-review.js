@@ -48,7 +48,10 @@ export function setupVideoReview() {
     const kind = isPhoto ? 'foto' : 'video';
     const details = create('details', '', 'admin-member');
     const summary = create('summary');
-    summary.append(create('strong', record.title), create('span', ' · ' + (isPhoto ? 'Foto' : 'Video') + ' · ' + record.callsign + ' · ' + date.format(new Date(record.submitted_at))));
+    const identity = create('span', '', 'review-identity');
+    const metadata = [isPhoto ? 'Foto' : 'Video', record.callsign, date.format(new Date(record.submitted_at))];
+    identity.append(create('strong', record.title), create('span', metadata.join(' · ')));
+    summary.append(identity);
     const player = create(isPhoto ? 'img' : 'video', '', 'video-review-player');
     player.hidden = true;
     if (isPhoto) player.alt = 'Foto enviada a revisión';
@@ -58,9 +61,9 @@ export function setupVideoReview() {
       player.preload = 'metadata';
     }
     const actions = create('div', '', 'video-actions');
-    const view = create('button', 'Cargar ' + kind, 'account-submit');
+    const view = create('button', 'Cargar ' + kind, 'account-submit review-view');
     const approve = create('button', 'Aprobar', 'account-submit');
-    const reject = create('button', 'Rechazar', 'account-submit');
+    const reject = create('button', 'Rechazar', 'account-submit review-reject');
     view.type = approve.type = reject.type = 'button';
     const message = create('p', '', 'form-message');
     message.setAttribute('role', 'status');
