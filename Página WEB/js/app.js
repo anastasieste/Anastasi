@@ -1,6 +1,6 @@
 import { carouselSettings, squadCodes, galleryItems } from './data/content.js?v=1.8';
 import { accountConfig } from './data/account-config.js';
-import { CinematicCarousel } from './components/carousel.js?v=1.9';
+import { CinematicCarousel } from './components/carousel.js?v=1.10';
 import { renderSquads, setupGallery } from './components/collections.js?v=1.14';
 import { account, formMessage, initializeAccountForms, publicSquadAvatar, submitAccountForm, videoCover, videoPlayback, watchMemberSession } from './account.js?v=1.14';
 import { setupMemberMenu } from './member-menu.js?v=1.14';
@@ -10,16 +10,29 @@ const photoFeed = `${accountConfig.url}/functions/v1/site-photos`;
 function photoSource(section, { id, version }) {
   return `${photoFeed}?${new URLSearchParams({ section, id, v: version })}`;
 }
-fetch(photoFeed).then(async response => {
-  if (!response.ok) return;
-  const { carousel, about } = await response.json();
-  if (carousel.length) {
-    const images = carousel.map((photo, index) => ({
-      src: photoSource('carousel', photo),
-      alt: `Fotografía ${index + 1} de Anástasi`,
-    }));
-    new CinematicCarousel(document.querySelector('.carousel'), images, carouselSettings);
-  }
+const fallbackPhoto = 'assets/images/carousel/GrupalPrueba.jpg';
+const fallbackCarousel = [
+  { src: fallbackPhoto, alt: 'Retrato grupal de jugadores de Anástasi' },
+  { src: fallbackPhoto, focus: '0% center', alt: 'Retrato grupal de Anástasi, encuadre izquierdo' },
+  { src: fallbackPhoto, focus: '100% center', alt: 'Retrato grupal de Anástasi, encuadre derecho' },
+];
+
+async function showSitePhotos() {
+  let carousel = [];
+  let about = [];
+  try {
+    const response = await fetch(photoFeed);
+    if (response.ok) {
+      const photos = await response.json();
+      if (Array.isArray(photos.carousel)) carousel = photos.carousel;
+      if (Array.isArray(photos.about)) about = photos.about;
+    }
+  } catch { /* La imagen local mantiene disponible el carrusel. */ }
+  const images = carousel.length ? carousel.map((photo, index) => ({
+    src: photoSource('carousel', photo),
+    alt: `Fotografía ${index + 1} de Anástasi`,
+  })) : fallbackCarousel;
+  new CinematicCarousel(document.querySelector('.carousel'), images, carouselSettings);
   if (about.length) {
     const photos = document.querySelector('.about-photos');
     photos.append(...about.map((photo, index) => {
@@ -37,7 +50,8 @@ fetch(photoFeed).then(async response => {
     }));
     photos.hidden = false;
   }
-}).catch(() => {});
+}
+showSitePhotos();
 account.squadCounts().then(counts => {
   const squads = squadCodes.flatMap(code => {
     const count = counts.get(code);

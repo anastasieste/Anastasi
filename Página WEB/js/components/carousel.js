@@ -15,8 +15,10 @@ export class CinematicCarousel {
     this.cards = [];
     this.stage = root.querySelector('.carousel-stage');
     this.arrows = [...this.stage.querySelectorAll('.carousel-arrow')];
+    this.status = root.querySelector('.carousel-status');
     root.style.setProperty('--transition', `${this.duration}ms`);
     this.build();
+    if (images.length > 1) this.buildControls();
     this.bind();
     this.schedule();
   }
@@ -54,6 +56,7 @@ export class CinematicCarousel {
       reflectedFrame.append(reflected);
       reflection.append(reflectedFrame);
       const button = document.createElement('button');
+      button.type = 'button';
       button.className = 'slide-select';
       element.append(frame, reflection, button);
       this.stage.append(element);
@@ -70,9 +73,75 @@ export class CinematicCarousel {
     this.arrows.forEach(button => { button.hidden = !this.images.length; });
   }
 
+  buildControls() {
+    const controls = document.createElement('div');
+    controls.className = 'carousel-controls';
+    const positions = document.createElement('div');
+    positions.className = 'carousel-positions';
+    positions.setAttribute('role', 'group');
+    positions.setAttribute('aria-label', 'Elegir fotografía');
+    this.dots = this.images.map((item, index) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.setAttribute('aria-label', `${index + 1} de ${this.images.length}: ${item.alt}`);
+      this.on(button, 'click', () => this.select(index));
+      return button;
+    });
+    positions.append(...this.dots);
+    this.pause = document.createElement('button');
+    this.pause.type = 'button';
+    this.pause.className = 'carousel-pause';
+    this.on(this.pause, 'click', () => {
+      this.setReason('manual', !this.reasons.has('manual'));
+      this.updatePause();
+    });
+    controls.append(this.pause, positions);
+    this.root.append(controls);
+    this.controls = controls;
+    this.updateControls();
+    this.updatePause();
+  }
+
+  updatePause() {
+    if (!this.pause) return;
+    const paused = this.reasons.has('manual');
+    this.pause.dataset.paused = String(paused);
+    this.pause.hidden = this.motion.matches;
+    this.pause.setAttribute('aria-label', paused ? 'Reanudar reproducción' : 'Pausar reproducción');
+  }
+
+  updateControls() {
+    if (!this.dots) return;
+    this.dots.forEach((button, index) => {
+      if (index === this.index) button.setAttribute('aria-current', 'true');
+      else button.removeAttribute('aria-current');
+    });
+    const active = this.dots[this.index];
+    const positions = active.parentElement;
+    positions.scrollLeft = active.offsetLeft - (positions.clientWidth - active.offsetWidth) / 2;
+  }
+
+  select(index) {
+    if (this.busy || index === this.index) return;
+    const direction = [1, -1].find(step => modulo(this.index + step, this.images.length) === index);
+    if (direction) {
+      this.move(direction, true);
+      return;
+    }
+    this.index = index;
+    for (const card of this.cards) {
+      this.fill(card, modulo(index + card.position, this.images.length));
+    }
+    this.updateControls();
+    this.status.textContent = this.images[index].alt;
+    this.schedule();
+  }
+
   fill(card, index) {
     const item = this.images[index];
     card.img.alt = item.alt;
+    card.element.style.setProperty('--photo-focus', item.focus ?? 'center');
+    card.element.style.setProperty('--photo-zoom', item.focus ? '1.24' : '1');
     card.img.loading = Math.abs(card.position) < 2 ? 'eager' : 'lazy';
     card.img.fetchPriority = card.position === 0 ? 'high' : 'auto';
     if (card.img.getAttribute('src') !== item.src) {
@@ -103,7 +172,8 @@ export class CinematicCarousel {
       card.position -= direction;
       this.position(card);
     }
-    if (manual) this.root.querySelector('.carousel-status').textContent = this.images[this.index].alt;
+    this.updateControls();
+    if (manual) this.status.textContent = this.images[this.index].alt;
     const finish = () => {
       for (const card of this.cards) {
         if (Math.abs(card.position) <= 2) continue;
@@ -153,7 +223,10 @@ export class CinematicCarousel {
     this.on(this.root, 'focusout', event => { if (!this.root.contains(event.relatedTarget)) this.setReason('focus', false); });
     this.on(document, 'visibilitychange', () => this.setReason('hidden', document.hidden));
     this.setReason('hidden', document.hidden);
-    this.on(this.motion, 'change', () => this.schedule());
+    this.on(this.motion, 'change', () => {
+      this.updatePause();
+      this.schedule();
+    });
     this.on(this.root, 'keydown', event => {
       if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
         event.preventDefault();
@@ -162,35 +235,47 @@ export class CinematicCarousel {
       }
     });
     this.on(this.stage, 'pointerdown', event => {
-      if (!event.isPrimary || event.pointerType !== 'touch' || event.button !== 0 || !this.images.length) return;
+      if (!event.isPrimary || event.button !== 0 || this.busy || !this.images.length || event.target.closest('.carousel-arrow')) return;
       this.drag = { id: event.pointerId, x: event.clientX, y: event.clientY };
       this.setReason('drag', true);
+    });
+    this.on(window, 'pointermove', event => {
+      if (event.pointerId !== this.drag?.id || this.motion.matches) return;
+      const dx = event.clientX - this.drag.x;
+      const dy = event.clientY - this.drag.y;
+      if (!this.drag.horizontal && (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(dy) * 1.3)) return;
+      this.drag.horizontal = true;
+      this.stage.classList.add('is-dragging');
+      this.stage.style.setProperty('--carousel-drag', `${Math.max(-120, Math.min(120, dx * .65))}px`);
     });
     this.on(window, 'pointerup', event => {
       if (event.pointerId !== this.drag?.id) return;
       const dx = event.clientX - this.drag.x;
       const dy = event.clientY - this.drag.y;
+      this.endDrag();
       if (Math.abs(dx) > 38 && Math.abs(dx) > Math.abs(dy) * 1.3) {
         this.suppressClickUntil = performance.now() + 400;
         this.move(dx < 0 ? 1 : -1, true);
       }
-      this.drag = null;
-      this.resumeAfterInteraction('drag');
     });
     this.on(window, 'pointercancel', event => {
       if (event.pointerId !== this.drag?.id) return;
-      this.drag = null;
-      this.resumeAfterInteraction('drag');
+      this.endDrag();
     });
     this.on(window, 'blur', () => {
-      if (!this.drag) return;
-      this.drag = null;
-      this.resumeAfterInteraction('drag');
+      if (this.drag) this.endDrag();
     });
     if ('IntersectionObserver' in window) {
       this.observer = new IntersectionObserver(([entry]) => this.setReason('offscreen', !entry.isIntersecting), { threshold: .1 });
       this.observer.observe(this.root);
     }
+  }
+
+  endDrag() {
+    this.drag = null;
+    this.stage.classList.remove('is-dragging');
+    this.stage.style.removeProperty('--carousel-drag');
+    this.resumeAfterInteraction('drag');
   }
 
   destroy() {
@@ -199,5 +284,6 @@ export class CinematicCarousel {
     this.abort.abort();
     this.observer?.disconnect();
     this.cards.forEach(card => card.element.remove());
+    this.controls?.remove();
   }
 }
