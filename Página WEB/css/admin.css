@@ -1,52 +1,93 @@
 /* Panel Admin de Anástasi. Método Unslop de Damir Sokolovsky, CC BY 4.0. */
-html:has(.admin-page) { scrollbar-gutter: stable; }
+@media (min-width: 641px) {
+  html:has(.admin-page) { scrollbar-gutter: stable; }
+}
 .admin-page .member-page { width: min(100% - 32px, 1120px); margin-block: clamp(28px, 5vw, 70px); }
-.admin-page .member-page h1 { margin: 0 0 8px; font-size: clamp(36px, 5vw, 62px); }
-.admin-page .admin-layout { gap: clamp(16px, 2.5vw, 26px); margin-top: 22px; }
+.admin-page .member-page h1 {
+  margin: 0 0 8px;
+  font-size: clamp(39px, 6.5vw, 78px);
+  font-weight: 650;
+  letter-spacing: -.065em;
+}
+.admin-page .admin-layout { gap: clamp(16px, 2.5vw, 26px); margin-top: clamp(24px, 4vw, 40px); }
 .admin-page .admin-layout > .member-panel { padding: clamp(16px, 3vw, 28px); }
-.admin-page .member-panel h2 { font-size: clamp(20px, 3vw, 26px); font-weight: 650; }
+.admin-page .member-panel h2 { font-size: clamp(21px, 3vw, 29px); font-weight: 650; letter-spacing: -.035em; }
 .admin-page .admin-section-heading { margin-bottom: 16px; }
 
 .admin-page .admin-views {
+  position: relative;
+  isolation: isolate;
+  display: inline-grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   max-width: 100%;
   gap: 4px;
   padding: 4px;
   border-color: var(--glass-edge, var(--line));
   border-radius: 18px;
-  background: var(--glass-fill, var(--surface));
+  background: #0c0c0fab;
+  box-shadow: inset 0 1px 6px #0004;
+}
+.admin-page .admin-views::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 4px auto 4px 4px;
+  width: calc((100% - 12px) / 2);
+  border: 1px solid var(--glass-edge);
+  border-radius: 13px;
+  background: linear-gradient(155deg, #fff2, #fff0), #29292e;
+  box-shadow: var(--glass-highlight), 0 3px 8px #0007;
+  transition: translate .42s var(--spring, ease-out);
+}
+.admin-page .admin-views:has(> button:nth-child(2)[aria-pressed="true"])::before {
+  translate: calc(100% + 4px) 0;
 }
 
 .admin-page .admin-layout > .admin-views { margin: 0; justify-self: start; }
 .admin-page .admin-views button {
   min-width: 0;
   min-height: 44px;
-  padding: 8px 12px;
+  padding: 8px 14px;
   border-radius: 13px;
+  color: var(--muted);
   font: inherit;
   font-size: 14px;
-  transition: background .18s, border-color .18s, color .18s;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  transition: background-color .2s, color .2s, scale .35s var(--spring, ease-out);
 }
-.admin-page .admin-views button:hover { background-color: #fff1; }
+.admin-page .admin-views button:hover { background-color: var(--glass-control); color: var(--text); }
+.admin-page .admin-views button:active { scale: .97; }
 .admin-page .admin-views button[aria-pressed="true"] {
-  border-color: var(--accent-line);
-  background: linear-gradient(145deg, #d14a2b38, #d14a2b10);
+  border-color: transparent;
+  background: transparent;
+  color: var(--text);
   font-weight: 650;
-  box-shadow: inset 0 1px #ffbe9e1f;
 }
-.admin-page .admin-filter input { min-height: 44px; border-radius: 12px; font-size: 16px; }
+.admin-page .admin-filter input {
+  min-height: 44px;
+  border-color: var(--glass-edge);
+  border-radius: 999px;
+  padding-inline: 14px;
+  background: #0d0d10a0;
+  font-size: 16px;
+  transition: border-color .2s;
+}
+.admin-page .admin-filter input:focus { border-color: var(--terracotta-light); }
 
 .admin-page :is(.admin-member-list, .application-list, .video-review-list) { gap: 0; }
 .admin-page :is(.admin-account, .application-row, .video-review-list details) {
   padding: 0;
   border: 1px solid transparent;
-  border-block-start-color: var(--line);
+  border-block-start-color: var(--glass-edge);
   border-radius: 0;
   background: transparent;
 }
 .admin-page :is(.admin-account, .application-row, .video-review-list details)[open] {
   border-color: var(--glass-edge, var(--line));
   border-radius: 15px;
-  background: #0b090875;
+  background: #1010139e;
+  box-shadow: inset 0 1px #fff1;
 }
 .admin-page :is(.admin-account, .application-row, .video-review-list details) > summary {
   display: grid;
@@ -56,13 +97,23 @@ html:has(.admin-page) { scrollbar-gutter: stable; }
   padding: 10px 12px;
   border-radius: 14px;
   cursor: pointer;
-  transition: background .18s;
+  transition: background-color .2s, scale .35s var(--spring, ease-out);
 }
-.admin-page :is(.admin-account, .application-row, .video-review-list details) > summary:hover { background: #fff1; }
+.admin-page :is(.admin-account, .application-row, .video-review-list details) > summary:hover { background: var(--glass-control); }
+.admin-page :is(.admin-account, .application-row, .video-review-list details) > summary:active { scale: .99; }
 .admin-page .application-row > summary { grid-template-columns: minmax(0, 1fr) 6rem 10.5rem 5rem 12px; }
 .admin-page .admin-account > summary,
 .admin-page .admin-column-labels { grid-template-columns: minmax(0, 1fr) minmax(96px, .55fr) 6rem 12px; }
-.admin-page .admin-column-labels { display: grid; gap: 16px; padding: 8px 13px; color: var(--muted); font-size: 13px; }
+.admin-page .admin-column-labels {
+  display: grid;
+  gap: 16px;
+  padding: 8px 13px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
 .admin-page .admin-identity { grid-row: auto; }
 .admin-page :is(.admin-identity, .application-row summary) strong { font-weight: 600; }
 .admin-page .admin-identity strong::before,
@@ -77,16 +128,39 @@ html:has(.admin-page) { scrollbar-gutter: stable; }
   border-bottom: 1.5px solid var(--muted);
   transform: rotate(45deg);
   justify-self: end;
-  transition: transform .18s;
+  transition: transform .35s var(--spring, ease-out), border-color .2s;
 }
 .admin-page .admin-layout details[open] > summary::after {
   margin-block: 4px 0;
   border-color: var(--terracotta-light);
   transform: rotate(225deg);
 }
-.admin-page .admin-state { justify-self: start; padding: 2px 7px; border-radius: 999px; font-size: 12px; }
+.admin-page .admin-state {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--glass-control);
+  font-size: 12px;
+}
+.admin-page .admin-state::before {
+  content: "";
+  flex: none;
+  width: 5px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: currentColor;
+}
 .admin-page .admin-account-form,
-.admin-page .application-details { margin: 0 12px 12px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--background); }
+.admin-page .application-details {
+  margin: 0 12px 12px;
+  padding: 14px;
+  border: 1px solid var(--glass-edge);
+  border-radius: 12px;
+  background: #0e0e11;
+}
 .admin-page .admin-contact { overflow-wrap: anywhere; }
 .admin-page .video-review-list details > summary { grid-template-columns: minmax(0, 1fr) 12px; }
 .admin-page .review-identity { display: grid; gap: 4px; min-width: 0; }
@@ -95,8 +169,9 @@ html:has(.admin-page) { scrollbar-gutter: stable; }
 .admin-page .video-review-list .video-review-player { border-radius: 12px; max-height: 440px; }
 .admin-page .admin-layout :is(.account-submit, .dialog-close) { border-radius: 999px; font-size: 14px; }
 .admin-page .admin-layout .dialog-close { margin: 0; }
-.admin-page .review-view { background: var(--surface); border-color: var(--line); }
-.admin-page .review-reject { background: transparent; border-color: var(--line); color: var(--terracotta-light); }
+.admin-page .review-view { background: var(--glass-control); border-color: var(--glass-edge); }
+.admin-page .review-reject { background: transparent; border-color: var(--glass-edge); color: var(--terracotta-light); }
+.admin-page :is(.review-view, .review-reject):not(:disabled):hover { background: var(--glass-control-hover); border-color: var(--glass-accent); }
 .admin-page .video-review-list .form-message:empty { display: none; }
 
 @media (max-width: 640px) {
@@ -114,7 +189,16 @@ html:has(.admin-page) { scrollbar-gutter: stable; }
 
 @media (max-width: 420px) {
   .admin-page .admin-layout > .admin-views { justify-self: stretch; }
-  .admin-page .admin-layout > .admin-views button { flex: 1; padding-inline: 6px; }
+  .admin-page .admin-layout > .admin-views button { padding-inline: 6px; }
   .admin-page .admin-account-form, .admin-page .application-details { margin-inline: 7px; }
   .admin-page .admin-account-fields { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (forced-colors: active) {
+  .admin-page .admin-views button[aria-pressed="true"] { border-color: Highlight; color: Highlight; }
+  .admin-page .admin-views::before { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-page .admin-layout summary:active { scale: 1; }
 }

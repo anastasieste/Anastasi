@@ -1,10 +1,10 @@
 import { carouselSettings, squadCodes, galleryItems } from './data/content.js?v=1.8';
 import { accountConfig } from './data/account-config.js';
-import { CinematicCarousel } from './components/carousel.js?v=1.10';
+import { CinematicCarousel } from './components/carousel.js?v=2.0';
 import { renderSquads, setupGallery } from './components/collections.js?v=1.14';
 import { account, formMessage, initializeAccountForms, publicSquadAvatar, submitAccountForm, videoCover, videoPlayback, watchMemberSession } from './account.js?v=1.14';
 import { setupMemberMenu } from './member-menu.js?v=1.14';
-import { setupSiteNavigation } from './site-navigation.js';
+import { setupSiteNavigation } from './site-navigation.js?v=2.0';
 
 const photoFeed = `${accountConfig.url}/functions/v1/site-photos`;
 function photoSource(section, { id, version }) {
@@ -79,17 +79,23 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && lo
 document.querySelector('#year').textContent = new Date().getFullYear();
 
 const { nav, toggle, desktop, closeMenu } = setupSiteNavigation(document.querySelector('.header'));
+// La galería y el reclutamiento tienen un orden distinto en el menú y en la portada.
 const sectionLinks = [...nav.querySelectorAll('a[href^="#"]')];
-const sections = sectionLinks.map(link => document.getElementById(link.hash.slice(1)));
+const sections = [...document.querySelectorAll('main > section[id]')]
+  .filter(section => sectionLinks.some(link => link.hash === '#' + section.id));
+const header = document.querySelector('.header');
+let currentSection;
 let activeAnchor = false;
 let anchorTimer;
 let scrollFrame;
 
-function setActiveSection(index) {
-  sectionLinks.forEach((link, current) => {
-    if (current === index) link.setAttribute('aria-current', 'location');
+function setActiveSection(section) {
+  if (section === currentSection) return;
+  currentSection = section;
+  for (const link of sectionLinks) {
+    if (link.hash === '#' + section.id) link.setAttribute('aria-current', 'location');
     else link.removeAttribute('aria-current');
-  });
+  }
 }
 
 function releaseAnchor() {
@@ -103,27 +109,25 @@ function finishAnchorAfterScroll() {
 }
 
 function selectAnchor(hash) {
-  const index = sectionLinks.findIndex(link => link.hash === hash);
-  if (index < 0) return;
-  setActiveSection(index);
+  const section = sections.find(item => '#' + item.id === hash);
+  if (!section) return;
+  setActiveSection(section);
   activeAnchor = true;
   finishAnchorAfterScroll();
 }
 
 function updateSectionFromScroll() {
-  if (activeAnchor) {
-    finishAnchorAfterScroll();
-    return;
-  }
+  if (activeAnchor) finishAnchorAfterScroll();
   if (scrollFrame) return;
   scrollFrame = requestAnimationFrame(() => {
     scrollFrame = null;
+    header.classList.toggle('is-scrolled', scrollY > 28);
     if (activeAnchor) return;
     const page = document.documentElement;
     const atBottom = scrollY > 0 && page.scrollHeight - (scrollY + innerHeight) <= 2;
     const offset = parseFloat(getComputedStyle(page).scrollPaddingTop) + 2;
     const index = atBottom ? sections.length - 1 : sections.findLastIndex(section => section.getBoundingClientRect().top <= offset);
-    setActiveSection(Math.max(index, 0));
+    setActiveSection(sections[Math.max(index, 0)]);
   });
 }
 
@@ -138,6 +142,7 @@ window.addEventListener('wheel', releaseAnchor, { passive: true });
 window.addEventListener('touchmove', releaseAnchor, { passive: true });
 window.addEventListener('resize', updateSectionFromScroll);
 selectAnchor(location.hash);
+updateSectionFromScroll();
 
 const portalButton = nav.querySelector('.members-link');
 const portal = document.querySelector('#miembros');
@@ -176,7 +181,11 @@ portal.addEventListener('close', () => {
   recoveryForm.reset();
   formMessage(loginForm, '');
   formMessage(recoveryForm, '');
-  (desktop.matches ? portalButton : toggle).focus();
+  // El evento close puede llegar después de que el usuario haya enfocado otro control.
+  const active = document.activeElement;
+  if (active === document.body || active === portalButton || portal.contains(active)) {
+    (desktop.matches ? portalButton : toggle).focus({ preventScroll: true });
+  }
 });
 for (const button of portal.querySelectorAll('[data-portal-view]')) {
   button.addEventListener('click', () => showPortalView(button.dataset.portalView));
@@ -230,14 +239,21 @@ watchMemberSession(syncMember);
 window.addEventListener('pageshow', event => { if (event.persisted) syncMember(); });
 
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
-if ('IntersectionObserver' in window) {
-  if (!motion.matches) document.documentElement.classList.add('js-motion');
-  const reveal = new IntersectionObserver(entries => entries.forEach(entry => {
-    if (entry.isIntersecting) { entry.target.classList.add('is-visible'); reveal.unobserve(entry.target); }
-  }), { threshold: .08 });
+if (!motion.matches && 'IntersectionObserver' in window) {
+  const reveal = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      entry.target.classList.add('is-visible');
+      reveal.unobserve(entry.target);
+    }
+  }, { rootMargin: '0px 0px 44px' });
   document.querySelectorAll('.reveal').forEach(element => reveal.observe(element));
+  document.documentElement.classList.add('js-motion');
+  motion.addEventListener('change', () => {
+    reveal.disconnect();
+    document.documentElement.classList.remove('js-motion');
+  }, { once: true });
 }
-motion.addEventListener('change', event => { if (event.matches) document.documentElement.classList.remove('js-motion'); });
 
 // El sitio funciona sin SW. La caché conserva únicamente la estructura básica.
 if ('serviceWorker' in navigator && window.isSecureContext) {

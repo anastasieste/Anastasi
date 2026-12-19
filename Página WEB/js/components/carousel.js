@@ -18,6 +18,7 @@ export class CinematicCarousel {
     this.status = root.querySelector('.carousel-status');
     root.style.setProperty('--transition', `${this.duration}ms`);
     this.build();
+    if (images.length) this.buildViewer();
     if (images.length > 1) this.buildControls();
     this.bind();
     this.schedule();
@@ -44,23 +45,12 @@ export class CinematicCarousel {
       const frame = document.createElement('div');
       frame.className = 'slide-frame';
       frame.append(img);
-      const reflection = document.createElement('div');
-      reflection.className = 'reflection';
-      reflection.setAttribute('aria-hidden', 'true');
-      const reflected = document.createElement('img');
-      reflected.alt = '';
-      reflected.draggable = false;
-      reflected.loading = 'lazy';
-      reflected.fetchPriority = 'low';
-      const reflectedFrame = frame.cloneNode(false);
-      reflectedFrame.append(reflected);
-      reflection.append(reflectedFrame);
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'slide-select';
-      element.append(frame, reflection, button);
+      element.append(frame, button);
       this.stage.append(element);
-      const card = { element, img, reflected, button, position };
+      const card = { element, img, button, position };
       this.cards.push(card);
       this.fill(card, modulo(position, this.images.length));
       this.position(card);
@@ -70,7 +60,64 @@ export class CinematicCarousel {
       });
     }
     this.root.hidden = !this.images.length;
+    this.root.removeAttribute('aria-busy');
     this.arrows.forEach(button => { button.hidden = !this.images.length; });
+  }
+
+  buildViewer() {
+    this.expand = document.createElement('button');
+    this.expand.type = 'button';
+    this.expand.className = 'carousel-expand';
+    this.expand.setAttribute('aria-label', 'Ampliar fotografía');
+    this.expand.setAttribute('aria-haspopup', 'dialog');
+    this.stage.append(this.expand);
+
+    this.viewer = document.createElement('dialog');
+    this.viewer.className = 'carousel-viewer';
+    this.viewer.setAttribute('aria-label', 'Visor de fotografías');
+    this.viewer.innerHTML = `
+      <button type="button" class="carousel-viewer-close" aria-label="Cerrar visor de fotografías" autofocus></button>
+      <img class="carousel-viewer-photo" alt="">
+      <div class="carousel-viewer-controls">
+        <button type="button" class="carousel-viewer-arrow" data-carousel="previous" aria-label="Fotografía anterior"></button>
+        <span class="carousel-viewer-count" aria-live="polite" aria-atomic="true"></span>
+        <button type="button" class="carousel-viewer-arrow" data-carousel="next" aria-label="Fotografía siguiente"></button>
+      </div>`;
+    const close = this.viewer.querySelector('.carousel-viewer-close');
+    this.viewerPhoto = this.viewer.querySelector('.carousel-viewer-photo');
+    this.viewerCount = this.viewer.querySelector('.carousel-viewer-count');
+    for (const arrow of this.viewer.querySelectorAll('.carousel-viewer-arrow')) {
+      arrow.hidden = this.images.length <= 1;
+      this.on(arrow, 'click', () => this.move(arrow.dataset.carousel === 'previous' ? -1 : 1, true));
+    }
+    this.root.append(this.viewer);
+    this.on(this.expand, 'click', () => {
+      this.setReason('viewer', true);
+      this.finishMove?.();
+      this.expand.focus({ preventScroll: true });
+      this.viewer.showModal();
+      this.updateViewer();
+    });
+    this.on(close, 'click', () => this.viewer.close());
+    this.on(this.viewer, 'click', event => {
+      if (event.target === this.viewer) this.viewer.close();
+    });
+    this.on(this.viewer, 'close', () => {
+      if (this.viewer.open) return;
+      if (document.activeElement === document.body || this.viewer.contains(document.activeElement)) {
+        this.expand.focus({ preventScroll: true });
+      }
+      this.setReason('viewer', false);
+    });
+  }
+
+  updateViewer() {
+    if (!this.viewer?.open) return;
+    const image = this.images[this.index];
+    this.viewerPhoto.src = image.src;
+    this.viewerPhoto.alt = image.alt;
+    const format = number => String(number).padStart(2, '0');
+    this.viewerCount.textContent = `${format(this.index + 1)} / ${format(this.images.length)}`;
   }
 
   buildControls() {
@@ -84,6 +131,9 @@ export class CinematicCarousel {
       const button = document.createElement('button');
       button.type = 'button';
       button.setAttribute('aria-label', `${index + 1} de ${this.images.length}: ${item.alt}`);
+      const progress = document.createElement('span');
+      progress.setAttribute('aria-hidden', 'true');
+      button.append(progress);
       this.on(button, 'click', () => this.select(index));
       return button;
     });
@@ -118,7 +168,10 @@ export class CinematicCarousel {
     });
     const active = this.dots[this.index];
     const positions = active.parentElement;
-    positions.scrollLeft = active.offsetLeft - (positions.clientWidth - active.offsetWidth) / 2;
+    positions.scrollTo({
+      left: active.offsetLeft - (positions.clientWidth - active.offsetWidth) / 2,
+      behavior: this.motion.matches ? 'auto' : 'smooth',
+    });
   }
 
   select(index) {
@@ -144,10 +197,7 @@ export class CinematicCarousel {
     card.element.style.setProperty('--photo-zoom', item.focus ? '1.24' : '1');
     card.img.loading = Math.abs(card.position) < 2 ? 'eager' : 'lazy';
     card.img.fetchPriority = card.position === 0 ? 'high' : 'auto';
-    if (card.img.getAttribute('src') !== item.src) {
-      card.img.src = item.src;
-      card.reflected.src = item.src;
-    }
+    if (card.img.getAttribute('src') !== item.src) card.img.src = item.src;
   }
 
   position(card) {
@@ -173,8 +223,11 @@ export class CinematicCarousel {
       this.position(card);
     }
     this.updateControls();
+    this.updateViewer();
     if (manual) this.status.textContent = this.images[this.index].alt;
     const finish = () => {
+      clearTimeout(this.finishTimer);
+      this.finishMove = null;
       for (const card of this.cards) {
         if (Math.abs(card.position) <= 2) continue;
         card.element.classList.add('recycling');
@@ -188,14 +241,22 @@ export class CinematicCarousel {
       this.busy = false;
       this.schedule();
     };
-    if (this.motion.matches || !this.duration) finish();
-    else this.finishTimer = setTimeout(finish, this.duration + 35);
+    if (this.motion.matches || this.viewer?.open || !this.duration) finish();
+    else {
+      this.finishMove = finish;
+      this.finishTimer = setTimeout(finish, this.duration + 35);
+    }
   }
 
   schedule() {
     clearTimeout(this.timer);
+    this.progress?.cancel();
     if (this.motion.matches || this.reasons.size || this.busy || !this.images.length) return;
     const delay = this.resumeAt ? Math.max(0, this.resumeAt - performance.now()) : this.interval;
+    this.progress = this.dots?.[this.index].firstElementChild.animate([
+      { clipPath: 'inset(0 100% 0 0)' },
+      { clipPath: 'inset(0)' },
+    ], { duration: delay });
     this.timer = setTimeout(() => {
       this.resumeAt = 0;
       this.move(1);
@@ -224,6 +285,7 @@ export class CinematicCarousel {
     this.on(document, 'visibilitychange', () => this.setReason('hidden', document.hidden));
     this.setReason('hidden', document.hidden);
     this.on(this.motion, 'change', () => {
+      if (this.motion.matches) this.finishMove?.();
       this.updatePause();
       this.schedule();
     });
@@ -235,7 +297,7 @@ export class CinematicCarousel {
       }
     });
     this.on(this.stage, 'pointerdown', event => {
-      if (!event.isPrimary || event.button !== 0 || this.busy || !this.images.length || event.target.closest('.carousel-arrow')) return;
+      if (!event.isPrimary || event.button !== 0 || this.busy || !this.images.length || event.target.closest('.carousel-arrow, .carousel-expand')) return;
       this.drag = { id: event.pointerId, x: event.clientX, y: event.clientY };
       this.setReason('drag', true);
     });
@@ -281,9 +343,12 @@ export class CinematicCarousel {
   destroy() {
     clearTimeout(this.timer);
     clearTimeout(this.finishTimer);
+    this.progress?.cancel();
     this.abort.abort();
     this.observer?.disconnect();
     this.cards.forEach(card => card.element.remove());
     this.controls?.remove();
+    this.expand?.remove();
+    this.viewer?.remove();
   }
 }

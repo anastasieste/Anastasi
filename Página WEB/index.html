@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#171112">
+  <meta name="theme-color" content="#0b0b0d">
   <meta name="description" content="Anástasi. Comunidad de airsoft de Puerto Rico. Escuadrones autónomos unidos por la disciplina, el respeto y el compañerismo.">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -12,9 +12,10 @@
   <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="preload" as="fetch" href="https://ljobbkfieuzhwjcmbctx.supabase.co/functions/v1/site-photos" crossorigin="anonymous">
-  <link rel="stylesheet" href="css/styles.css?v=1.20">
-  <link rel="stylesheet" href="css/carousel.css?v=1.0">
-  <script type="module" src="js/app.js?v=1.15"></script>
+  <link rel="stylesheet" href="css/styles.css?v=2.0">
+  <link rel="stylesheet" href="css/home.css?v=2.0">
+  <link rel="stylesheet" href="css/carousel.css?v=2.0">
+  <script type="module" src="js/app.js?v=2.0"></script>
 </head>
 <body class="home-page">
   <a class="skip-link" href="#contenido">Saltar al contenido</a>
@@ -22,11 +23,15 @@
     <a class="brand" href="#inicio" aria-label="Anástasi, inicio"><img src="assets/images/branding/Chango2.png" alt="Emblema del chango de Anástasi" width="52" height="52"><span>ANÁSTASI</span></a>
     <button class="menu-toggle" aria-expanded="false" aria-controls="navegacion" aria-label="Abrir menú"><span></span><span></span></button>
     <nav id="navegacion" aria-label="Navegación principal">
-      <a href="#inicio" aria-current="location">Inicio</a><a href="#nosotros">Nosotros</a><a href="#filosofia">Filosofía</a><a href="#escuadrones">Escuadrones</a><a href="#galeria">Galería</a><a class="recruitment-nav" href="#reclutamiento">Únete al clan</a><button type="button" class="members-link" aria-haspopup="dialog" aria-controls="miembros">Portal Miembros</button>
+      <div class="nav-track">
+        <a href="#inicio" aria-current="location">Inicio</a><a href="#nosotros">Nosotros</a><a href="#filosofia">Filosofía</a><a href="#escuadrones">Escuadrones</a><a href="#galeria">Galería</a><a class="recruitment-nav" href="#reclutamiento">Únete al clan</a>
+      </div>
+      <button type="button" class="members-link" aria-haspopup="dialog" aria-controls="miembros">Portal Miembros</button>
     </nav>
   </header>
   <main id="contenido">
     <section id="inicio" class="hero" aria-label="Inicio">
+      <div class="hero-light" aria-hidden="true"></div>
       <div class="hero-top">
         <h1 lang="grc">ἀνάστασις</h1>
         <p class="hero-description">Comunidad de airsoft en Puerto Rico</p>
@@ -35,7 +40,7 @@
           <a class="hero-discover" href="#identidad">Conoce Anástasi</a>
         </div>
       </div>
-      <div class="carousel" role="region" aria-roledescription="carrusel" aria-label="Imágenes de Anástasi" tabindex="0" hidden>
+      <div class="carousel" role="region" aria-roledescription="carrusel" aria-label="Imágenes de Anástasi" tabindex="0" aria-busy="true">
         <div class="carousel-stage">
           <button type="button" class="carousel-arrow" data-carousel="previous" aria-label="Fotografía anterior" hidden></button>
           <button type="button" class="carousel-arrow" data-carousel="next" aria-label="Fotografía siguiente" hidden></button>
@@ -45,7 +50,9 @@
       <noscript><p class="no-script">Activa JavaScript para explorar el carrusel. Puedes seguir leyendo todas las secciones de Anástasi.</p></noscript>
     </section>
     <section id="identidad" class="identity section reveal" aria-labelledby="identity-title">
-      <img class="identity-logo" src="assets/images/branding/Chango2.png" alt="Emblema del chango de Anástasi" width="160" height="160" loading="lazy">
+      <div class="identity-seal">
+        <img class="identity-logo" src="assets/images/branding/Chango2.png" alt="Emblema del chango de Anástasi" width="160" height="160" loading="lazy">
+      </div>
       <div class="identity-copy">
         <p class="eyebrow">DEL GRIEGO · RESURRECCIÓN</p>
         <h2 id="identity-title">ANÁSTASI</h2>
@@ -57,9 +64,9 @@
       <div class="about-copy"><p>Somos una comunidad de airsoft de Puerto Rico. Nos une el compañerismo y la libertad de construir algo que nos represente.</p><p>Nos organizamos en escuadrones autónomos. Cada uno desarrolla su identidad, su estética y su organización, con una base compartida: disciplina, respeto y honestidad deportiva.</p><div class="about-photos" hidden></div></div>
     </section>
     <section class="manifesto section reveal" aria-label="Nuestro manifiesto"><p class="eyebrow">NUESTRO MANIFIESTO</p><blockquote><p>Hay facciones que siguen órdenes.<br>Hay facciones que siguen ideales.</p><p>Y luego estamos nosotros,<br><span>con nuestras propias reglas.</span></p><p>Y quizás por eso somos<br>difíciles de detener.</p></blockquote></section>
-    <section id="filosofia" class="section philosophy reveal" aria-labelledby="philosophy-title"><div class="section-heading"><p class="eyebrow">FILOSOFÍA</p><h2 id="philosophy-title">Lo que nos sostiene.</h2></div><div class="pillars"><article><h3>Autonomía</h3><p>Cada escuadrón desarrolla su propia identidad y organización dentro de la estructura del clan.</p></article><article><h3>Disciplina</h3><p>Desarrollamos continuamente nuestras habilidades y actuamos con responsabilidad, dentro y fuera del campo.</p></article><article><h3>Respeto</h3><p>La ética deportiva, el autocontrol y el respeto hacia otros jugadores son fundamentales.</p></article></div></section>
+    <section id="filosofia" class="section philosophy reveal" aria-labelledby="philosophy-title"><div class="section-heading"><p class="eyebrow">FILOSOFÍA</p><h2 id="philosophy-title">Lo que nos sostiene.</h2></div><div class="pillars"><article><svg class="pillar-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="m16 8-2.4 5.6L8 16l2.4-5.6Z"/></svg><h3>Autonomía</h3><p>Cada escuadrón desarrolla su propia identidad y organización dentro de la estructura del clan.</p></article><article><svg class="pillar-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="5.5"/><circle cx="12" cy="12" r="1.5"/></svg><h3>Disciplina</h3><p>Desarrollamos continuamente nuestras habilidades y actuamos con responsabilidad, dentro y fuera del campo.</p></article><article><svg class="pillar-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="m12 2 8 3v7c0 5-4 8-8 10-4-2-8-5-8-10V5z"/><path d="m8.5 12 2.3 2.5 4.7-5"/></svg><h3>Respeto</h3><p>La ética deportiva, el autocontrol y el respeto hacia otros jugadores son fundamentales.</p></article></div></section>
     <section id="escuadrones" class="section reveal" aria-labelledby="squads-title"><div class="section-heading section-heading-row"><div><p class="eyebrow">ESCUADRONES</p><h2 id="squads-title">Diferentes identidades.<br>Una misma comunidad.</h2></div><p>El carácter de cada escuadrón.<br>La esencia de Anástasi.</p></div><div id="squad-list" class="squad-list"><div class="empty-state"><div><h3>Un lugar para cada identidad.</h3><p>Aquí aparecerán los escuadrones con miembros aprobados.</p></div></div></div></section>
-    <section id="reclutamiento" class="section recruitment-section" aria-labelledby="recruitment-title">
+    <section id="reclutamiento" class="section recruitment-section reveal" aria-labelledby="recruitment-title">
       <div class="recruitment-content">
         <div>
           <h2 id="recruitment-title">Únete a Anástasi</h2>
@@ -68,8 +75,8 @@
         <a class="community-link" href="https://chat.whatsapp.com/HjlvJGltky36cUhrEZqiAN">Abrir grupo de WhatsApp <span aria-hidden="true">↗</span></a>
       </div>
     </section>
-    <section id="galeria" class="section gallery reveal" aria-labelledby="gallery-title"><div class="section-heading section-heading-row"><div><p class="eyebrow">GALERÍA</p><h2 id="gallery-title">Lo que vivimos.</h2></div><p>El campo. El equipo. Los momentos.</p></div><div class="gallery-filters" role="group" aria-label="Filtrar galería"><button data-filter="all" aria-pressed="true">Todo</button><button data-filter="photo" aria-pressed="false">Fotografías</button><button data-filter="video" aria-pressed="false">Videos</button><span id="gallery-count">0 publicaciones</span></div><div id="gallery-list" class="gallery-list" aria-live="polite"><div class="gallery-empty"><svg width="42" height="42" viewBox="0 0 42 42" fill="none" aria-hidden="true"><rect x="5" y="8" width="32" height="26" rx="2" stroke="currentColor"/><circle cx="15" cy="17" r="3" stroke="currentColor"/><path d="m6 30 10-9 7 6 6-5 8 8" stroke="currentColor"/></svg><h3>Las historias están por llegar.</h3><p>Este será el espacio de nuestras fotografías y videos.<br>El contenido aprobado estará disponible para todos.</p></div></div></section>
-    <section id="sponsor" class="section sponsor-section" aria-labelledby="sponsor-title">
+    <section id="galeria" class="section gallery reveal" aria-labelledby="gallery-title"><div class="section-heading section-heading-row"><div><p class="eyebrow">GALERÍA</p><h2 id="gallery-title">Lo que vivimos.</h2></div><p>El campo. El equipo. Los momentos.</p></div><div class="gallery-filters"><div class="filter-track" role="group" aria-label="Filtrar galería"><button data-filter="all" aria-pressed="true">Todo</button><button data-filter="photo" aria-pressed="false">Fotografías</button><button data-filter="video" aria-pressed="false">Videos</button></div><span id="gallery-count">0 publicaciones</span></div><div id="gallery-list" class="gallery-list" aria-live="polite"><div class="gallery-empty"><svg width="42" height="42" viewBox="0 0 42 42" fill="none" aria-hidden="true"><rect x="5" y="8" width="32" height="26" rx="2" stroke="currentColor"/><circle cx="15" cy="17" r="3" stroke="currentColor"/><path d="m6 30 10-9 7 6 6-5 8 8" stroke="currentColor"/></svg><h3>Las historias están por llegar.</h3><p>Este será el espacio de nuestras fotografías y videos.<br>El contenido aprobado estará disponible para todos.</p></div></div></section>
+    <section id="sponsor" class="section sponsor-section reveal" aria-labelledby="sponsor-title">
       <div class="sponsor-content">
         <h2 id="sponsor-title">Sponsor oficial</h2>
         <img class="sponsor-logo" src="assets/images/branding/xtreme-airsoft.png" alt="Xtreme Airsoft Puerto Rico" width="450" height="300" loading="lazy" decoding="async">

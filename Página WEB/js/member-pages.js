@@ -1,6 +1,6 @@
 import { account, accountsReady, formMessage, initializeAccountForms, submitAccountForm, validPassword, videoPlayback, watchMemberSession } from './account.js?v=1.14';
 import { setupMemberMenu } from './member-menu.js?v=1.14';
-import { setupSiteNavigation } from './site-navigation.js';
+import { setupSiteNavigation } from './site-navigation.js?v=2.0';
 import { galleryItems } from './data/content.js?v=1.2';
 import { setupAvatarCrop } from './avatar-crop.js';
 

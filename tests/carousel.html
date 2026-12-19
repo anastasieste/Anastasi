@@ -6,7 +6,7 @@ let passes = 0, failures = 0;
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 function check(condition, message) { const li = document.createElement('li'); li.className = condition ? 'pass' : 'fail'; li.textContent = `${condition ? 'OK' : 'ERROR'} · ${message}`; results.append(li); condition ? passes++ : failures++; }
 function create(count, duration = 0) {
-  fixture.innerHTML = '<div class="carousel" tabindex="0"><div class="carousel-stage"><button class="carousel-arrow" data-carousel="previous">Anterior</button><button class="carousel-arrow" data-carousel="next">Siguiente</button></div><p class="carousel-status"></p></div>';
+  fixture.innerHTML = '<div class="carousel" tabindex="0" aria-busy="true"><div class="carousel-stage"><button class="carousel-arrow" data-carousel="previous">Anterior</button><button class="carousel-arrow" data-carousel="next">Siguiente</button></div><p class="carousel-status"></p></div>';
   return new CinematicCarousel(fixture.firstElementChild, Array.from({length:count}, (_,i)=>({src:'../Página WEB/assets/images/carousel/demo-01.svg',alt:`Prueba ${i}`})),{interval:1500,duration});
 }
 try {
@@ -39,6 +39,33 @@ try {
     carousel.destroy();
     check(!fixture.querySelector('.carousel-card'), `${count} imágenes: limpieza del componente`);
   }
+  const gallery = create(7);
+  const root = gallery.root;
+  const pause = root.querySelector('.carousel-pause');
+  const expand = root.querySelector('.carousel-expand');
+  const viewer = root.querySelector('.carousel-viewer');
+  check(!root.hasAttribute('aria-busy'), 'La galería libera el estado de carga al inicializarse');
+  check(pause.hidden === gallery.motion.matches, 'El control de pausa respeta la preferencia de movimiento');
+  if (!pause.hidden) {
+    pause.click();
+    check(pause.dataset.paused === 'true', 'La pausa manual permite reanudar la reproducción');
+    pause.click();
+    check(pause.dataset.paused === 'false', 'El control refleja la reanudación');
+  }
+  const target = root.querySelector('.carousel-positions button:nth-child(5)');
+  target.click();
+  check(gallery.index === 4 && target.getAttribute('aria-current') === 'true', 'Selección directa de una foto no adyacente');
+  expand.focus();
+  expand.click();
+  check(viewer.open && viewer.querySelector('img').alt === 'Prueba 4', 'El visor abre la foto actual');
+  viewer.querySelector('[data-carousel="next"]').click();
+  check(gallery.index === 5 && viewer.querySelector('img').alt === 'Prueba 5', 'El visor y la portada comparten la selección');
+  const closed = new Promise(resolve => viewer.addEventListener('close', resolve, {once:true}));
+  viewer.querySelector('.carousel-viewer-close').click();
+  await closed;
+  check(!viewer.open && document.activeElement === expand, 'El foco vuelve al botón de ampliar');
+  gallery.destroy();
+  check(!root.querySelector('.carousel-viewer, .carousel-expand, .carousel-controls'), 'El desmontaje retira el visor y los controles');
   const single = create(1, 180);
   const firstCard = single.stage.querySelector('[data-position="0"]');
   await delay(1700);
