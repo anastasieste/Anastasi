@@ -1,4 +1,4 @@
-import { account, accountsReady, formMessage, initializeAccountForms, submitAccountForm, validPassword } from './account.js';
+import { account, accountsReady, formMessage, initializeAccountForms, submitAccountForm, validPassword } from './account.js?v=2.0.1';
 import { squadCodes } from './data/content.js?v=1.2';
 
 initializeAccountForms();
@@ -16,7 +16,23 @@ function passwordValidation(form) {
 
 if (signup) {
   const confirmation = document.querySelector('#confirmation-form');
+  const resend = document.querySelector('#resend-confirmation');
+  const resendForm = resend.querySelector('form');
   const token = fragment.get('confirmacion');
+  const resendEmail = resendForm.elements.email;
+  resend.hidden = !accountsReady;
+  resendForm.addEventListener('submit', event => {
+    event.preventDefault();
+    submitAccountForm(resendForm, 'Solicitando el enlace…', async ({ email }) => {
+      try {
+        await account.resendSignup(email.trim());
+        formMessage(resendForm, 'Si hay una solicitud pendiente de confirmación, recibirás un nuevo enlace. Revisa también el correo no deseado.');
+      } catch (error) {
+        if (!(error.status >= 500)) throw error;
+        throw new Error('No se pudo enviar el correo de confirmación. Intenta más tarde o comunícate con la administración.');
+      }
+    });
+  });
   if (token) {
     signup.hidden = true;
     confirmation.hidden = false;
@@ -25,9 +41,22 @@ if (signup) {
     confirmation.addEventListener('submit', event => {
       event.preventDefault();
       submitAccountForm(confirmation, 'Confirmando tu correo…', async () => {
-        await account.verify('email', token);
+        try {
+          await account.verify('signup', token);
+        } catch (error) {
+          if (error.code === 'otp_expired' || error.code === 'validation_failed') {
+            resend.open = true;
+            throw new Error('Este enlace venció, ya se utilizó o no es válido. Si tu correo sigue pendiente de confirmar, solicita otro enlace abajo.');
+          }
+          if (error.status >= 500) {
+            throw new Error('El servicio no pudo confirmar tu correo. Intenta más tarde o comunícate con la administración.');
+          }
+          throw error;
+        }
         history.replaceState(null, '', location.pathname);
-        location.replace('./#portal');
+        confirmation.querySelector('button[type="submit"]').hidden = true;
+        resend.hidden = true;
+        formMessage(confirmation, 'Correo confirmado. Tu solicitud quedó pendiente de revisión. Te avisaremos por correo cuando haya una decisión.');
       });
     });
   } else {
@@ -40,7 +69,15 @@ if (signup) {
         data.full_name = data.full_name.trim();
         data.callsign = data.callsign.trim();
         data.email = data.email.trim();
-        await account.register(data);
+        resendEmail.value = data.email;
+        try {
+          await account.register(data);
+        } catch (error) {
+          if (error.status >= 500) {
+            throw new Error('El servicio no pudo completar la solicitud. Si ya recibiste un correo de Anástasi, usa el enlace más reciente. Si el problema continúa, comunícate con la administración.');
+          }
+          throw error;
+        }
         signup.reset();
         formMessage(signup, 'Si la solicitud es válida, recibirás un correo para confirmar tu cuenta.');
       });

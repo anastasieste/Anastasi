@@ -207,6 +207,18 @@ dialog::backdrop { background: #060607b5; }
 .account-card h1 { margin-block: 10px; font-size: clamp(30px, 7vw, 52px); line-height: 1.04; letter-spacing: -.04em; }
 .account-intro { color: var(--muted); }
 
+#resend-confirmation {
+  border-top: 1px solid var(--line);
+  margin-top: 18px;
+  padding-top: 8px;
+}
+#resend-confirmation summary {
+  align-content: center;
+  color: var(--terracotta-light);
+  cursor: pointer;
+  min-height: 44px;
+}
+
 .portal-actions [hidden] { display: none; }
 .member-menu { position: relative; min-width: 0; }
 .member-menu-label { color: inherit !important; overflow: hidden; text-overflow: ellipsis; }

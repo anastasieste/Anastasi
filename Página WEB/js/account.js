@@ -34,7 +34,7 @@ async function request(path, { body, method = body ? 'POST' : 'GET', token, file
       ? 'Has hecho varios intentos. Espera un momento y vuelve a intentar.'
       : 'No se pudo completar la solicitud. Revisa los datos e inténtalo de nuevo.'));
     error.status = response.status;
-    error.code = failure.code || failure.error_code;
+    error.code = failure.error_code || (typeof failure.code === 'string' ? failure.code : undefined);
     throw error;
   }
   return binary ? response.blob() : response.json().catch(() => ({}));
@@ -161,6 +161,7 @@ export const account = {
   },
 
   recover: email => request('/auth/v1/recover', { body: { email } }),
+  resendSignup: email => request('/auth/v1/resend', { body: { type: 'signup', email } }),
   verify: (type, token_hash) => request('/auth/v1/verify', { body: { type, token_hash } }),
   updatePassword: (token, password) => request('/auth/v1/user', { token, method: 'PUT', body: { password } }),
 

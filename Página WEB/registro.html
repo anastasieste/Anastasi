@@ -7,8 +7,8 @@
   <meta name="referrer" content="no-referrer">
   <title>Crear Cuenta · Anástasi</title>
   <link rel="icon" href="assets/images/branding/Chango2.png" type="image/png">
-  <link rel="stylesheet" href="css/styles.css?v=2.0">
-  <script type="module" src="js/account-page.js"></script>
+  <link rel="stylesheet" href="css/styles.css?v=2.0.1">
+  <script type="module" src="js/account-page.js?v=2.0.1"></script>
 </head>
 <body>
   <header class="header">
@@ -48,6 +48,16 @@
         <button type="submit" class="account-submit" disabled>Confirmar mi correo</button>
         <p class="form-message" role="status"></p>
       </form>
+      <details id="resend-confirmation" hidden>
+        <summary>Solicitar otro enlace de confirmación</summary>
+        <form id="resend-confirmation-form" class="account-form" method="post">
+          <label>Correo que usaste para registrarte
+            <input name="email" type="email" autocomplete="email" required maxlength="254">
+          </label>
+          <button type="submit" class="account-submit" disabled>Reenviar confirmación</button>
+          <p class="form-message" role="status"></p>
+        </form>
+      </details>
       <p class="account-notice" data-account-notice>El servicio de cuentas todavía no está conectado.</p>
     </div>
   </main>
