@@ -42,6 +42,7 @@ export function setupMediaManager(panel) {
         <button type="button" data-edit="gallery" aria-pressed="false">Editar galería</button>
       </div>
     </div>
+    <p class="media-availability" hidden></p>
     <p class="media-feedback" role="status"></p>
     <button type="button" class="media-quiet media-retry" hidden>Actualizar lista</button>
     <div class="media-work" hidden>
@@ -81,6 +82,7 @@ export function setupMediaManager(panel) {
   const tabs = [...panel.querySelectorAll('[data-edit]')];
   const work = find('.media-work');
   const feedback = find('.media-feedback');
+  const availability = find('.media-availability');
   const retry = find('.media-retry');
   const slides = find('.media-slides');
   const grid = find('.media-grid');
@@ -102,6 +104,7 @@ export function setupMediaManager(panel) {
     return cache.get(item);
   }
 
+  let draftKey;
   let settings;
   let library = [];
   let siteUnavailable = false;
@@ -109,6 +112,52 @@ export function setupMediaManager(panel) {
   let saved = [];
   let draft = [];
   const changed = () => draft.join() !== saved.join();
+  const canPublish = () => canManage() && !siteUnavailable;
+
+  // Solo guardar referencias a fotos públicas en la pestaña del administrador.
+  // Un borrador recuperado nunca se publica sin pulsar Guardar carrusel.
+  function readDraft() {
+    try {
+      const keys = JSON.parse(sessionStorage.getItem(draftKey));
+      if (Array.isArray(keys) && keys.length <= maxSlides) return keys;
+    } catch { /* El editor también funciona en memoria. */ }
+    return null;
+  }
+
+  function rememberDraft() {
+    if (!draftKey) return;
+    try {
+      if (!changed()) sessionStorage.removeItem(draftKey);
+      else if (!canPublish() || sessionStorage.getItem(draftKey)) sessionStorage.setItem(draftKey, JSON.stringify(draft));
+    } catch { /* El aviso al salir protege la edición en memoria. */ }
+  }
+
+  // Un fallo temporal de Drive no indica que la foto haya sido eliminada.
+  // Conserva su posición hasta poder contrastarla con la lista del sitio.
+  function pendingSitePhotos(previous) {
+    const isSiteKey = key => typeof key === 'string' && /^(?:carousel|about):[a-zA-Z0-9_-]{10,128}$/.test(key);
+    const cached = new Map(library.filter(item => isSiteKey(item.key)).map(item => [item.key, item]));
+    for (const key of [...(settings?.selection || []), ...(previous || [])]) {
+      if (isSiteKey(key) && !cached.has(key)) {
+        cached.set(key, { key, type: 'photo', title: 'Foto pendiente', pending: true });
+      }
+    }
+    return [...cached.values()];
+  }
+
+  function updateTabs() {
+    for (const tab of tabs) tab.setAttribute('aria-pressed', String((tab.dataset.edit === 'carousel') === editing));
+  }
+
+  function showAvailability() {
+    availability.hidden = editing ? canPublish() : canManage();
+    if (availability.hidden) return;
+    availability.textContent = !editing
+      ? 'Puedes subir contenido. El servidor aún no permite borrar archivos de Drive.'
+      : siteUnavailable
+        ? 'No se pudieron cargar las fotos de portada. Puedes preparar el orden y volver a intentar antes de publicar.'
+        : 'Puedes preparar el carrusel en esta pestaña. El servidor aún no permite publicar los cambios en Inicio.';
+  }
 
   function message(text, error = false) {
     feedback.textContent = text;
@@ -119,8 +168,10 @@ export function setupMediaManager(panel) {
     busy = value;
     work.inert = value;
     work.setAttribute('aria-busy', String(value));
-    for (const tab of tabs) tab.disabled = value || (siteUnavailable && tab.dataset.edit === 'carousel');
-    if (siteUnavailable && !value) retry.hidden = false;
+    // Permitir elegir vista mientras llegan las fotos. Durante una escritura
+    // sí se bloquea el cambio para no alterar el destino de la operación.
+    for (const tab of tabs) tab.disabled = value && !work.hidden;
+    if (!value && !work.hidden && !canPublish()) retry.hidden = false;
     retry.disabled = value;
   }
 
@@ -140,9 +191,12 @@ export function setupMediaManager(panel) {
     }, { once: true }));
   }
 
-  async function load() {
+  async function load(preserve = true) {
     const current = ++version;
-    retry.hidden = work.hidden = true;
+    const previous = preserve ? (changed() ? draft : readDraft()) : null;
+    retry.hidden = work.hidden = availability.hidden = true;
+    retry.textContent = 'Actualizar lista';
+    updateTabs();
     lock(true);
     message('Cargando fotos y videos…');
     try {
@@ -154,11 +208,14 @@ export function setupMediaManager(panel) {
         : [...feed.photos.map(galleryPhoto), ...(await account.publicVideos()).map(galleryVideo)];
       if (current !== version) return;
       siteUnavailable = !photos;
-      library = [...items, ...(photos || []), groupPhoto];
+      library = [...items, ...(photos ?? pendingSitePhotos(previous)), groupPhoto];
       saved = carouselPhotos(settings, library).map(item => item.key);
-      draft = [...saved];
-      if (siteUnavailable || !canManage()) editing = false;
-      message(siteUnavailable ? 'No se pudieron cargar las fotos de Portada y Nosotros. Puedes editar la galería.' : '', siteUnavailable);
+      const available = new Set(library.filter(item => item.type === 'photo').map(item => item.key));
+      draft = previous ? [...new Set(previous.filter(key => available.has(key)))] : [...saved];
+      const missing = previous && draft.length !== previous.length;
+      message(missing ? 'Algunas fotos del borrador ya no están disponibles. Revisa el orden antes de guardar.'
+        : changed() ? 'Borrador recuperado. Revisa el orden antes de publicar.' : '', missing);
+      if (!canPublish()) retry.textContent = 'Comprobar conexión';
       render();
       work.hidden = false;
     } catch (error) {
@@ -188,20 +245,21 @@ export function setupMediaManager(panel) {
   }
 
   function change() {
-    message(!draft.length ? 'Elige al menos una foto para guardar.' : changed() ? 'Cambios sin guardar.' : '');
+    message(!draft.length ? 'Elige al menos una foto para guardar.' : changed() && canPublish() ? 'Cambios sin guardar.' : '');
     renderSequence();
   }
 
   function renderSequence() {
-    save.disabled = !canManage() || !draft.length || (!changed() && settings.selection !== null);
+    rememberDraft();
+    save.disabled = !canPublish() || !draft.length || (!changed() && settings.selection !== null);
     undo.hidden = !changed();
     pick.disabled = editing && draft.length === maxSlides;
     find('.media-count').textContent = draft.length + ' / ' + maxSlides;
     slides.replaceChildren(...draft.map((key, index) => {
       const item = library.find(entry => entry.key === key);
       const li = element('li');
-      li.append(picture(item, strip), element('span', String(index + 1)));
-      if (!canManage()) return li;
+      const preview = item.pending ? element('div', item.title, 'media-pending') : picture(item, strip);
+      li.append(preview, element('span', String(index + 1)));
       const description = (index + 1) + ', ' + item.title;
       const left = button('←', '', () => move(index, -1), 'Adelantar foto ' + description);
       const right = button('→', '', () => move(index, 1), 'Atrasar foto ' + description);
@@ -248,20 +306,15 @@ export function setupMediaManager(panel) {
   }
 
   function render() {
-    for (const tab of tabs) tab.setAttribute('aria-pressed', String((tab.dataset.edit === 'carousel') === editing));
-    const managed = canManage();
-    find('.media-heading .admin-views').hidden = !managed;
-    find('.media-sequence').hidden = managed ? !editing : siteUnavailable;
-    find('.media-sequence .media-buttons').hidden = !managed;
-    find('.media-sequence p').hidden = !managed;
+    updateTabs();
+    showAvailability();
+    find('.media-sequence').hidden = !editing;
     find('.media-more').hidden = editing;
     find('.media-library-title').textContent = editing ? 'Fotos disponibles' : 'Fotos y videos';
-    find('.media-help').textContent = !managed
-      ? 'Puedes publicar fotos en la galería. La edición del carrusel y el borrado de archivos están pendientes de activación.'
-      : editing
+    find('.media-help').textContent = editing
       ? 'Toca una foto para añadirla o quitarla. Las flechas cambian el orden.'
-      : 'Borrar mueve el archivo a la papelera de Google Drive y lo retira de la página. La foto del sitio solo se puede ocultar.';
-    const items = library.filter(item => editing ? item.type === 'photo' : item.key.startsWith('gallery:') || item === groupPhoto);
+      : canManage() ? 'Borrar mueve el archivo a la papelera de Google Drive y lo retira de la página. La foto del sitio solo se puede ocultar.' : '';
+    const items = library.filter(item => editing ? item.type === 'photo' && !item.pending : item.key.startsWith('gallery:') || item === groupPhoto);
     grid.replaceChildren(...items.map(editing ? choice : publication));
     renderSequence();
   }
@@ -350,7 +403,7 @@ export function setupMediaManager(panel) {
     }
     const images = batch.map(({ file }) => thumbnail({ src: URL.createObjectURL(file) }));
     const title = batch.length === 1 ? '¿Publicar esta foto?' : '¿Publicar estas ' + batch.length + ' fotos?';
-    const note = 'Las fotos se publicarán ahora en la galería.' + (editing ? ' Guarda el carrusel para mostrarlas también en Inicio.' : '');
+    const note = 'Las fotos se publicarán ahora en la galería.' + (editing ? ' También se añadirán al borrador del carrusel.' : '');
     try {
       if (!await ask(title, note, 'Publicar en galería', images)) return;
     } finally {
@@ -393,22 +446,25 @@ export function setupMediaManager(panel) {
       }
       render();
       announceUpdate();
-      message((count === 1 ? 'Foto publicada.' : count + ' fotos publicadas.') + (editing ? ' Guarda el carrusel para actualizar Inicio.' : ''));
+      message((count === 1 ? 'Foto publicada en la galería.' : count + ' fotos publicadas en la galería.') +
+        (editing && canPublish() ? ' Guarda el carrusel para actualizar Inicio.' : ''));
     });
   }
 
   for (const tab of tabs) tab.addEventListener('click', () => {
-    if (!settings || work.hidden) return;
     editing = tab.dataset.edit === 'carousel';
-    message(editing && changed() ? 'Cambios sin guardar.' : '');
+    if (work.hidden) { updateTabs(); return; }
+    message(editing && canPublish() && changed() ? 'Cambios sin guardar.' : '');
     render();
   });
   undo.addEventListener('click', () => { draft = [...saved]; change(); });
   retry.addEventListener('click', async () => {
-    if (changed() && !await ask('¿Actualizar la lista?', 'Se descartarán los cambios sin guardar del carrusel.', 'Actualizar')) return;
-    load();
+    const discard = canPublish() && changed() && !work.hidden;
+    if (discard && !await ask('¿Actualizar la lista?', 'Se descartarán los cambios sin guardar del carrusel.', 'Actualizar')) return;
+    load(!discard);
   });
   save.addEventListener('click', () => run(async active => {
+    if (!canPublish() || !draft.length) return;
     message('Guardando carrusel…');
     const result = await account.saveCarousel(draft, settings.revision);
     if (!active()) return;
@@ -428,12 +484,15 @@ export function setupMediaManager(panel) {
     if (changed() || (busy && !work.hidden)) event.preventDefault();
   });
   return {
-    setVisible(visible) {
-      if (visible && !busy && !changed()) load();
+    setVisible(visible, administrator) {
+      if (visible) draftKey = 'anastasi.carousel.draft.' + administrator;
+      if (visible && !busy && (!changed() || !canPublish())) load();
       if (!visible && dialog.open) dialog.close('cancel');
     },
     reset() {
       version++;
+      try { if (draftKey) sessionStorage.removeItem(draftKey); } catch { /* Sesión cerrada. */ }
+      draftKey = undefined;
       if (dialog.open) dialog.close('cancel');
       siteUnavailable = false;
       lock(false);
@@ -442,7 +501,8 @@ export function setupMediaManager(panel) {
       saved = [];
       draft = [];
       editing = true;
-      retry.hidden = work.hidden = true;
+      retry.hidden = work.hidden = availability.hidden = true;
+      updateTabs();
       grid.replaceChildren();
       slides.replaceChildren();
       message('');

@@ -3,7 +3,7 @@ import { setupApplications } from './applications.js';
 import { setupMemberMenu } from './member-menu.js?v=1.14';
 import { setupSiteNavigation } from './site-navigation.js?v=2.0';
 import { setupVideoReview } from './video-review.js?v=2.1';
-import { setupMediaManager } from './media-manager.js?v=2.1';
+import { setupMediaManager } from './media-manager.js?v=2.2';
 
 const header = document.querySelector('.header');
 setupSiteNavigation(header);
@@ -40,7 +40,7 @@ function showSection(name) {
     }
   }
   videos.setVisible(name === 'videos');
-  media.setVisible(name === 'media');
+  media.setVisible(name === 'media', administrator);
 }
 
 for (const tab of tabs) {

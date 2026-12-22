@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="connect-src 'none'; img-src data:">
+<title>Validación del editor de galería y carrusel</title>
+<style>
+  body { font: 16px system-ui; max-width: 900px; margin: 30px auto; }
+  #fixture { height: 180px; overflow: auto; }
+  .pass { color: #17662d; }
+  .fail { color: #ac1020; }
+</style>
+<h1>Galería y carrusel</h1>
+<p id="summary">Ejecutando…</p>
+<ol id="results"></ol>
+<section id="fixture"></section>
+<script type="module">
+import { setupMediaManager } from '../Página WEB/js/media-manager.js';
+
+const panel = document.querySelector('#fixture');
+const find = selector => panel.querySelector(selector);
+const visible = element => !!element?.getClientRects().length;
+let passes = 0, failures = 0;
+function check(condition, message) {
+  const li = document.createElement('li');
+  li.className = condition ? 'pass' : 'fail';
+  li.textContent = (condition ? 'OK' : 'ERROR') + ' · ' + message;
+  document.querySelector('#results').append(li);
+  condition ? passes++ : failures++;
+}
+
+// Aislar la sesión, el borrador y las miniaturas incluso si hay una cuenta abierta.
+for (const name of ['localStorage', 'sessionStorage']) {
+  const store = new Map();
+  Object.defineProperty(window, name, { value: {
+    getItem: key => store.get(key) ?? null,
+    setItem: (key, value) => store.set(key, value),
+    removeItem: key => store.delete(key),
+  } });
+}
+localStorage.setItem('anastasi.member.session', JSON.stringify({ access: 'prueba', refresh: 'prueba', expires: 1e10 }));
+Object.defineProperty(HTMLImageElement.prototype, 'src', {
+  set() { this.setAttribute('src', 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>'); },
+});
+
+const photos = [{ id: 'equipo', title: 'Equipo', mime_type: 'image/jpeg' }];
+const settings = { revision: 5, selection: ['carousel:foto-portada'], show_group: true };
+const saves = [];
+let active = false;
+let outage = false;
+window.fetch = async (url, options) => {
+  switch (new URL(url).pathname) {
+    case '/functions/v1/site-photos':
+      if (outage) return new Response(null, { status: 503 });
+      return Response.json({ carousel: [{ id: 'foto-portada', version: '1' }] });
+    case '/functions/v1/member-video/photos': return Response.json(active ? { photos, settings } : photos);
+    case '/functions/v1/member-video/gallery': return Response.json([]);
+    case '/rest/v1/rpc/portal_media_library': return Response.json(photos);
+    case '/functions/v1/member-video/carousel': {
+      const body = JSON.parse(options.body);
+      saves.push(body);
+      return Response.json({ ...settings, revision: 6, selection: body.selection });
+    }
+    default: throw new Error('Petición imprevista ' + url);
+  }
+};
+
+const manager = setupMediaManager(panel);
+const carousel = find('[data-edit="carousel"]');
+const gallery = find('[data-edit="gallery"]');
+const save = find('.media-save');
+const tabsReady = () => [carousel, gallery].every(tab => visible(tab) && !tab.disabled);
+const position = () => find('[data-choice="gallery:equipo"] .media-check')?.textContent;
+async function ready() {
+  const deadline = performance.now() + 3000;
+  while (find('.media-work').inert) {
+    if (performance.now() > deadline) throw new Error('El editor sigue ocupado');
+    await new Promise(resolve => setTimeout(resolve, 10));
+  }
+  if (find('.media-work').hidden) throw new Error(find('.media-feedback').textContent);
+}
+
+try {
+  manager.setVisible(true, 'prueba');
+  check(tabsReady(), 'Ambas opciones están disponibles mientras se cargan las fotos');
+  gallery.click();
+  await ready();
+  check(tabsReady() && visible(find('.media-publication')), 'El servidor anterior respeta la galería elegida durante la carga');
+  check(!find('.media-delete') && visible(find('.media-upload')), 'La galería permite subir fotos y evita el borrado sin activar');
+  carousel.click();
+  find('.media-choice[data-choice="gallery:equipo"]').click();
+  check(position() === '2', 'Se puede añadir una foto al borrador');
+  find('.media-slides li:nth-child(2) button[aria-label^="Adelantar"]').click();
+  gallery.click();
+  carousel.click();
+  check(position() === '1', 'El nuevo orden se conserva al cambiar de vista');
+  save.click();
+  check(save.disabled && saves.length === 0, 'El servidor anterior no admite publicar el carrusel');
+
+  outage = true;
+  find('.media-retry').click();
+  await ready();
+  check(tabsReady() && find('.media-slides').childElementCount === 2 && save.disabled,
+    'Una interrupción de las fotos del sitio conserva el borrador y evita publicar una lista incompleta');
+  outage = false;
+  active = true;
+  find('.media-retry').click();
+  check(tabsReady(), 'Ambas opciones siguen disponibles al comprobar la conexión');
+  await ready();
+  check(tabsReady() && position() === '1', 'Activar el servidor conserva las dos opciones y el orden del borrador');
+  check(visible(save) && !save.disabled && !saves.length, 'Guardar se habilita sin publicar automáticamente');
+  save.click();
+  await ready();
+  check(saves.length === 1 && saves[0].revision === 5 && saves[0].selection.join() === 'gallery:equipo,carousel:foto-portada',
+    'Guardar envía una vez el orden elegido y la revisión vigente');
+  gallery.click();
+  check(visible(find('.media-delete')) && tabsReady(), 'La galería activada ofrece el borrado');
+} catch (error) {
+  check(false, error.stack);
+} finally {
+  manager.reset();
+  document.querySelector('#summary').textContent = `${passes} comprobaciones correctas · ${failures} errores`;
+}
+</script>
+</html>

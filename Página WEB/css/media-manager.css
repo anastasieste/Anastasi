@@ -18,6 +18,8 @@
 .media-feedback:not(:empty) { margin-top: 14px; font-size: 15px; }
 .member-panel > .media-feedback[data-error] { color: var(--terracotta-light); }
 .media-retry { margin-top: 10px; }
+.media-availability { margin-top: 14px; font-size: 14px; text-wrap: pretty; }
+.media-help:empty { display: none; }
 .media-work p { margin: 6px 0 14px; color: var(--muted); font-size: 14px; }
 .media-work[aria-busy="true"] { opacity: .6; }
 .media-quiet {
@@ -69,6 +71,7 @@
   object-fit: cover;
 }
 .media-slides img { grid-column: 1 / -1; aspect-ratio: 2; object-fit: contain; }
+.media-pending { grid-column: 1 / -1; padding: 44px 8px 8px; font-size: 14px; text-align: center; color: var(--muted); }
 .media-slides button {
   min-height: 44px;
   background: transparent;
