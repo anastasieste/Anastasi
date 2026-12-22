@@ -80,7 +80,7 @@ El servidor valida la sesión, el rol, el estado aprobado y los metadatos de Dri
 
 ## Eventos de la galería
 
-1. Después de configurar la galería, aplica las migraciones pendientes en orden. `20261222133552_gallery_events.sql` crea el catálogo privado con **OP Smile at Christmas 4**. `20261222140000_media_event_workflow.sql` incorpora los destinos a las publicaciones y define las operaciones de consulta y revisión. Comprueba el historial de migraciones antes de aplicar cada una.
+1. Después de configurar la galería, aplica las migraciones pendientes en orden. `20261222133552_gallery_events.sql` crea el catálogo privado con **OP Smile at Christmas 4**. `20261222183242_media_event_workflow.sql` incorpora los destinos a las publicaciones y define las operaciones de consulta y revisión. Comprueba el historial de migraciones antes de aplicar cada una.
 2. Actualiza `member-video` después de la segunda migración y antes de publicar el cliente. Conserva la configuración de Drive. Los eventos agrupan los archivos mediante su identificador en la base de datos. Renombrarlos no mueve archivos en Drive.
 3. Ejecuta `tests/gallery-events.sql` en una base de prueba con las migraciones aplicadas y `node tests/media-edge.mjs` con Node 24. En un servidor local del repositorio, abre `tests/gallery-albums.html` y `tests/media-manager.html` para verificar los filtros y controles.
 
