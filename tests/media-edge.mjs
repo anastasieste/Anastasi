@@ -55,6 +55,10 @@ async function post(path, payload, options = {}) {
         assert.deepEqual(data, { operation: 'get', input: { id } });
         return Response.json(options.missing ? null : record);
       }
+      if (url === rpc + 'portal_media_settings') {
+        assert.deepEqual(data, {});
+        return options.noMigration ? new Response(null, { status: 404 }) : Response.json({ revision: 1 });
+      }
       if (url === rpc + 'portal_finish_trash') {
         writes.push('finish');
         assert.deepEqual(data, { actor, media_id: id, expected_drive_id: driveId });
@@ -140,6 +144,7 @@ async function denied(path, payload, expected, options = {}) {
 
 for (const body of [null, {}, { confirm: false }, { confirm: 'true' }]) await denied(trash, body, 400);
 await denied('trash/' + driveId, confirm, 404);
+await denied(trash, confirm, 503, { noMigration: true });
 for (const options of [{ missing: true }, { status: 'pending' }, { status: 'rejected' }]) {
   await denied(trash, confirm, 404, options);
 }

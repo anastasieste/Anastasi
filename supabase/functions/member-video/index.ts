@@ -412,6 +412,10 @@ async function trashMedia(request: Request, actor: string, id: string) {
   const record = await rpc<Submission | null>("get", { id });
   if (!record || record.status !== "approved") throw new RequestError(404, "La publicación ya no está en la galería.");
 
+  // Si la migración aún no está aplicada, no tocar el archivo.
+  const settings = await database<{ revision: number }>("portal_media_settings", {});
+  if (!Number.isSafeInteger(settings?.revision)) throw new RequestError(503, "El borrado aún no está disponible.");
+
   // La ruta solo acepta el UUID del portal. El archivo y la carpeta se resuelven en el servidor.
   const info = await fileInfo(record.drive_id);
   if (!info || info.id !== record.drive_id || info.mimeType !== record.mime_type || Number(info.size) !== record.bytes ||
@@ -469,7 +473,13 @@ Deno.serve(async request => {
   try {
     if (action === "cleanup" && request.method === "POST") return await cleanup(request);
     if (action === "gallery" && !id && request.method === "GET") return await gallery();
-    if (action === "photos" && !id && request.method === "GET") return await gallery(true);
+    if (action === "photos" && !id && request.method === "GET") {
+      if (url.searchParams.get("include") !== "settings") return await gallery(true);
+      const [photos, settings] = await Promise.all([
+        gallery(true), database("portal_media_settings", {}).catch(() => null),
+      ]);
+      return json({ photos: await photos.json(), settings });
+    }
     if (action === "carousel" && !id && !extra && request.method === "POST") {
       const actor = await identify(request);
       await requireMember(actor, true);

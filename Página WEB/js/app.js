@@ -31,17 +31,18 @@ function showAbout(photos) {
 
 async function refreshGallery(reloadSite = false) {
   const version = ++galleryVersion;
-  const gallery = account.publicPhotos().then(rows => rows.map(galleryPhoto)).catch(() => []);
+  const feed = account.mediaFeed().catch(() => ({ photos: [], settings }));
   const videos = account.publicVideos().then(rows => rows.map(galleryVideo)).catch(() => []);
   const siteRequest = site && !reloadSite ? site : sitePhotos().catch(() => site || []);
-  const config = await account.mediaSettings().catch(() => settings);
+  const { settings: config, photos: records } = await feed;
+  const gallery = records.map(galleryPhoto);
   if (version !== galleryVersion) return;
   settings = config;
 
   // La galería no necesita esperar a las carpetas de Portada y Nosotros.
-  Promise.all([videos, gallery]).then(([clips, images]) => {
+  videos.then(clips => {
     if (version !== galleryVersion) return;
-    const published = [...clips, ...images];
+    const published = [...clips, ...gallery];
     if (config?.show_group !== false) published.push(groupPhoto);
     showPublishedContent(published);
   });
@@ -50,9 +51,7 @@ async function refreshGallery(reloadSite = false) {
   if (version !== galleryVersion) return;
   if (site !== photos) showAbout(photos.filter(photo => photo.key.startsWith('about:')));
   site = photos;
-  const needsGallery = settings?.selection?.some(key => key.startsWith('gallery:'));
-  const slides = carouselPhotos(settings, [groupPhoto, ...site, ...(needsGallery ? await gallery : [])]);
-  if (version !== galleryVersion) return;
+  const slides = carouselPhotos(settings, [groupPhoto, ...site, ...gallery]);
   if (!carousel || JSON.stringify(slides) !== JSON.stringify(carousel.images)) {
     carousel?.destroy();
     carousel = new CinematicCarousel(document.querySelector('.carousel'), slides, carouselSettings);

@@ -69,8 +69,10 @@ Aplica `20261115000000_member_content.sql` antes de desplegar la función `membe
 
 ## Galería y carrusel
 
+Si Pages se publica primero, el panel muestra la galería, el orden actual de la portada y las opciones de subida. La respuesta anterior de `member-video/photos?include=settings` es una lista. Con la migración y la función actualizadas, la respuesta incluye `photos` y `settings`. El panel habilita la selección y el borrado al volver a abrir la pestaña. El endpoint sin parámetros sigue devolviendo la lista para los clientes anteriores.
+
 1. Aplica las migraciones en orden, incluida `20261222000000_gallery_management.sql`. La selección inicialmente nula conserva la carpeta de portada. El cambio no mueve archivos.
-2. Despliega la función actualizada con `supabase functions deploy member-video` antes de publicar Pages. Utiliza los conectores existentes de Google. El token de fotografías solo lee Portada y Nosotros. El conector con alcance `drive.file` administra los archivos del portal en las carpetas aprobadas. No requiere ampliar permisos ni almacenar credenciales en la web.
+2. Despliega la función actualizada con `supabase functions deploy member-video` después de aplicar la migración. Utiliza los conectores existentes de Google. El token de fotografías solo lee Portada y Nosotros. El conector con alcance `drive.file` administra los archivos del portal en las carpetas aprobadas. No requiere ampliar permisos ni almacenar credenciales en la web.
 3. Verifica con una cuenta administradora de prueba que se pueda seleccionar una foto, ordenarla, guardarla y quitarla sin alterar Drive. Con un archivo de prueba comprueba también la confirmación de borrado, la papelera y la retirada de la portada. La revisión de la selección protege frente a cambios simultáneos de otros administradores.
 4. Ejecuta `tests/gallery-management.sql` en una base de prueba migrada y `node tests/media-edge.mjs` con Node 24. La prueba SQL revierte sus registros. La prueba de la función simula las llamadas de red.
 

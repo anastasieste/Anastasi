@@ -105,6 +105,7 @@ export function setupMediaManager(panel) {
   let settings;
   let library = [];
   let siteUnavailable = false;
+  const canManage = () => Number.isSafeInteger(settings?.revision);
   let saved = [];
   let draft = [];
   const changed = () => draft.join() !== saved.join();
@@ -145,17 +146,18 @@ export function setupMediaManager(panel) {
     lock(true);
     message('Cargando fotos y videos…');
     try {
-      const [config, records, photos] = await Promise.all([account.mediaSettings(), account.mediaLibrary(), sitePhotos().catch(() => null)]);
+      const [feed, photos] = await Promise.all([account.mediaFeed(), sitePhotos().catch(() => null)]);
       if (current !== version) return;
-      settings = config;
+      settings = feed.settings;
+      const items = canManage()
+        ? (await account.mediaLibrary()).map(record => record.mime_type === 'video/mp4' ? galleryVideo(record) : galleryPhoto(record))
+        : [...feed.photos.map(galleryPhoto), ...(await account.publicVideos()).map(galleryVideo)];
+      if (current !== version) return;
       siteUnavailable = !photos;
-      library = [
-        ...records.map(record => record.mime_type === 'video/mp4' ? galleryVideo(record) : galleryPhoto(record)),
-        ...(photos || []), groupPhoto,
-      ];
+      library = [...items, ...(photos || []), groupPhoto];
       saved = carouselPhotos(settings, library).map(item => item.key);
       draft = [...saved];
-      if (siteUnavailable) editing = false;
+      if (siteUnavailable || !canManage()) editing = false;
       message(siteUnavailable ? 'No se pudieron cargar las fotos de Portada y Nosotros. Puedes editar la galería.' : '', siteUnavailable);
       render();
       work.hidden = false;
@@ -191,13 +193,15 @@ export function setupMediaManager(panel) {
   }
 
   function renderSequence() {
-    save.disabled = !draft.length || (!changed() && settings.selection !== null);
+    save.disabled = !canManage() || !draft.length || (!changed() && settings.selection !== null);
     undo.hidden = !changed();
     pick.disabled = editing && draft.length === maxSlides;
     find('.media-count').textContent = draft.length + ' / ' + maxSlides;
     slides.replaceChildren(...draft.map((key, index) => {
       const item = library.find(entry => entry.key === key);
       const li = element('li');
+      li.append(picture(item, strip), element('span', String(index + 1)));
+      if (!canManage()) return li;
       const description = (index + 1) + ', ' + item.title;
       const left = button('←', '', () => move(index, -1), 'Adelantar foto ' + description);
       const right = button('→', '', () => move(index, 1), 'Atrasar foto ' + description);
@@ -207,7 +211,7 @@ export function setupMediaManager(panel) {
       }, 'Quitar del carrusel la foto ' + description);
       left.disabled = index === 0;
       right.disabled = index === draft.length - 1;
-      li.append(picture(item, strip), element('span', String(index + 1)), left, right, remove);
+      li.append(left, right, remove);
       return li;
     }));
     for (const card of grid.querySelectorAll('[data-choice]')) {
@@ -234,6 +238,7 @@ export function setupMediaManager(panel) {
     const label = isVideo ? 'Video' : item === groupPhoto ? 'Foto del sitio' : 'Foto';
     const image = isVideo && !item.thumbnail ? element('span', '▶', 'media-no-cover') : picture(item);
     card.append(image, element('span', label + (onCover ? ' · En carrusel' : ''), 'media-kind'), element('strong', item.title));
+    if (!canManage()) return card;
     if (item === groupPhoto) {
       card.append(button(settings.show_group ? 'Ocultar de la galería' : 'Mostrar en la galería', 'media-quiet', toggleGroup));
     } else {
@@ -244,10 +249,16 @@ export function setupMediaManager(panel) {
 
   function render() {
     for (const tab of tabs) tab.setAttribute('aria-pressed', String((tab.dataset.edit === 'carousel') === editing));
-    find('.media-sequence').hidden = !editing;
+    const managed = canManage();
+    find('.media-heading .admin-views').hidden = !managed;
+    find('.media-sequence').hidden = managed ? !editing : siteUnavailable;
+    find('.media-sequence .media-buttons').hidden = !managed;
+    find('.media-sequence p').hidden = !managed;
     find('.media-more').hidden = editing;
     find('.media-library-title').textContent = editing ? 'Fotos disponibles' : 'Fotos y videos';
-    find('.media-help').textContent = editing
+    find('.media-help').textContent = !managed
+      ? 'Puedes publicar fotos en la galería. La edición del carrusel y el borrado de archivos están pendientes de activación.'
+      : editing
       ? 'Toca una foto para añadirla o quitarla. Las flechas cambian el orden.'
       : 'Borrar mueve el archivo a la papelera de Google Drive y lo retira de la página. La foto del sitio solo se puede ocultar.';
     const items = library.filter(item => editing ? item.type === 'photo' : item.key.startsWith('gallery:') || item === groupPhoto);

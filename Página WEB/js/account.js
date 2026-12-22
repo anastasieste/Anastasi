@@ -189,7 +189,13 @@ export const account = {
   videoNotice: show_notice => rpc('portal_video_notice', { show_notice }),
   profileVideos: member_id => rpc('portal_profile_videos', { member_id }),
   publicVideos: () => request('/functions/v1/member-video/gallery'),
-  publicPhotos: () => request('/functions/v1/member-video/photos'),
+  async mediaFeed() {
+    // El servicio anterior ignora el parámetro y devuelve solo la lista de fotos.
+    const data = await request('/functions/v1/member-video/photos?include=settings');
+    if (Array.isArray(data)) return { photos: data, settings: null };
+    if (!Array.isArray(data?.photos)) throw new Error('No se pudo leer la galería.');
+    return data;
+  },
   mediaSettings: () => request('/rest/v1/rpc/portal_media_settings', { body: {} }),
   async mediaLibrary() {
     const items = new Map();
