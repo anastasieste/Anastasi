@@ -2,27 +2,52 @@ import { account, watchMemberSession } from './account.js';
 import { setupApplications } from './applications.js';
 import { setupMemberMenu } from './member-menu.js?v=1.14';
 import { setupSiteNavigation } from './site-navigation.js?v=2.0';
-import { setupVideoReview } from './video-review.js?v=1.15';
+import { setupVideoReview } from './video-review.js?v=2.1';
+import { setupMediaManager } from './media-manager.js?v=2.1';
 
 const header = document.querySelector('.header');
 setupSiteNavigation(header);
 const menu = setupMemberMenu(header.querySelector('.members-link'), {
   onSignIn: () => { location.href = './#gestion'; },
-  onSignOut: () => { location.replace('./'); },
+  onSignOut: () => {
+    authRequest++;
+    setAdministrator(undefined);
+    location.replace('./');
+  },
 });
 const status = document.querySelector('#management-status');
 const panel = document.querySelector('#management-controls');
+const tabs = panel.querySelectorAll('[data-admin-section]');
 const signin = document.querySelector('#management-signin');
 const membersStatus = document.querySelector('#management-members-status');
 const list = document.querySelector('#management-members');
 const search = document.querySelector('#management-filter');
 const applications = setupApplications(document.querySelector('#solicitudes'), id => loadMembers(id));
 const videos = setupVideoReview();
+const media = setupMediaManager(document.querySelector('#admin-media-section'));
 const stateLabels = { ACTIVA: 'Activa', SUSPENDIDA: 'Suspendida', PENDIENTE: 'Pendiente', RECHAZADA: 'Rechazada' };
 const rows = new Map();
 let administrator;
 let sessionVersion = 0;
 let authRequest = 0;
+
+function showSection(name) {
+  for (const tab of tabs) {
+    const selected = tab.dataset.adminSection === name;
+    tab.setAttribute('aria-pressed', String(selected));
+    for (const id of tab.getAttribute('aria-controls').split(' ')) {
+      document.getElementById(id).hidden = !selected;
+    }
+  }
+  videos.setVisible(name === 'videos');
+  media.setVisible(name === 'media');
+}
+
+for (const tab of tabs) {
+  tab.addEventListener('click', () => {
+    if (administrator && tab.getAttribute('aria-pressed') !== 'true') showSection(tab.dataset.adminSection);
+  });
+}
 
 function text(tag, value, className) {
   const element = document.createElement(tag);
@@ -168,6 +193,28 @@ async function loadMembers(id, saved = false) {
 }
 
 search.addEventListener('input', filterMembers);
+
+function setAdministrator(next) {
+  panel.hidden = !next;
+  if (administrator === next) return;
+  sessionVersion++;
+  if (administrator) {
+    showSection('members');
+    media.reset();
+    applications.setEnabled(false);
+    rows.clear();
+    list.replaceChildren();
+    search.value = '';
+    membersStatus.textContent = '';
+  }
+  administrator = next;
+  if (administrator) {
+    applications.setEnabled(true);
+    membersStatus.textContent = 'Cargando miembros…';
+    loadMembers();
+  }
+}
+
 async function start() {
   const request = ++authRequest;
   try {
@@ -175,32 +222,12 @@ async function start() {
     if (request !== authRequest) return;
     menu.update(profile);
     signin.hidden = profile?.status === 'approved';
-    const previous = administrator;
-    administrator = profile?.is_admin ? profile.callsign : undefined;
-    panel.hidden = !administrator;
+    setAdministrator(profile?.status === 'approved' && profile.is_admin ? profile.callsign : undefined);
     status.textContent = administrator ? ''
       : signin.hidden ? 'Esta página requiere permisos de administrador.' : 'Inicia sesión con una cuenta de administrador.';
-    if (administrator === previous) return;
-    sessionVersion++;
-    if (previous) { applications.setEnabled(false); videos.setEnabled(false); }
-    if (administrator) {
-      applications.setEnabled(true);
-      videos.setEnabled(true);
-      membersStatus.textContent = 'Cargando miembros…';
-      await loadMembers();
-    } else {
-      rows.clear();
-      list.replaceChildren();
-    }
   } catch (error) {
     if (request !== authRequest) return;
-    sessionVersion++;
-    administrator = undefined;
-    panel.hidden = true;
-    applications.setEnabled(false);
-    videos.setEnabled(false);
-    rows.clear();
-    list.replaceChildren();
+    setAdministrator(undefined);
     status.textContent = error.message;
   }
 }

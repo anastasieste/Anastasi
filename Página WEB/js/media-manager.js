@@ -1,0 +1,440 @@
+import { account } from './account.js?v=2.1';
+import { uploadContent } from './content-transfer.js?v=1.14';
+import { carouselPhotos, galleryPhoto, galleryVideo, groupPhoto, maxSlides, sitePhotos } from './media-library.js?v=2.1';
+
+const photoTypes = new Map([['jpg', 'image/jpeg'], ['jpeg', 'image/jpeg'], ['png', 'image/png'], ['webp', 'image/webp']]);
+
+function element(tag, text, className) {
+  const node = document.createElement(tag);
+  if (text) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+
+function button(label, className, action, accessibleLabel) {
+  const node = element('button', label, className);
+  node.type = 'button';
+  if (accessibleLabel) node.setAttribute('aria-label', accessibleLabel);
+  node.addEventListener('click', action);
+  return node;
+}
+
+function thumbnail(item) {
+  const image = element('img');
+  image.alt = '';
+  image.loading = 'lazy';
+  image.decoding = 'async';
+  image.src = item.thumbnail || item.src;
+  return image;
+}
+
+function announceUpdate() {
+  try { localStorage.setItem('anastasi.media.updated', String(Date.now())); }
+  catch { /* Otra pestaña podrá consultar la selección al recargar. */ }
+}
+
+export function setupMediaManager(panel) {
+  panel.innerHTML = `
+    <div class="media-heading">
+      <h2 id="media-title">Galería y carrusel</h2>
+      <div class="admin-views" role="group" aria-label="Qué editar">
+        <button type="button" data-edit="carousel" aria-pressed="true">Editar carrusel</button>
+        <button type="button" data-edit="gallery" aria-pressed="false">Editar galería</button>
+      </div>
+    </div>
+    <p class="media-feedback" role="status"></p>
+    <button type="button" class="media-quiet media-retry" hidden>Actualizar lista</button>
+    <div class="media-work" hidden>
+      <div class="media-sequence">
+        <div class="media-row">
+          <h3>Orden de aparición <span class="media-count"></span></h3>
+          <div class="media-buttons">
+            <button type="button" class="media-quiet media-undo">Deshacer cambios</button>
+            <button type="button" class="account-submit media-save">Guardar carrusel</button>
+          </div>
+        </div>
+        <p>Elige de 1 a 10 fotos. Recomendamos al menos 3. Quitar una foto aquí conserva el archivo en Drive.</p>
+        <ol class="media-slides" aria-label="Fotos del carrusel"></ol>
+      </div>
+      <div class="media-row">
+        <h3 class="media-library-title"></h3>
+        <div class="media-buttons">
+          <input type="file" accept="image/jpeg,image/png,image/webp" multiple hidden>
+          <button type="button" class="media-quiet media-upload">Subir fotos</button>
+          <a class="media-quiet media-more" href="subir.html">Subir video</a>
+        </div>
+      </div>
+      <p class="media-help"></p>
+      <div class="media-grid"></div>
+    </div>
+    <dialog class="video-notice media-dialog" aria-labelledby="media-confirm-title" aria-describedby="media-confirm-info">
+      <h2 id="media-confirm-title"></h2>
+      <div class="media-preview"></div>
+      <p id="media-confirm-info"></p>
+      <form method="dialog" class="media-buttons">
+        <button class="media-quiet" value="cancel" autofocus>Cancelar</button>
+        <button class="account-submit" value="confirm"></button>
+      </form>
+    </dialog>`;
+
+  const find = selector => panel.querySelector(selector);
+  const tabs = [...panel.querySelectorAll('[data-edit]')];
+  const work = find('.media-work');
+  const feedback = find('.media-feedback');
+  const retry = find('.media-retry');
+  const slides = find('.media-slides');
+  const grid = find('.media-grid');
+  const save = find('.media-save');
+  const undo = find('.media-undo');
+  const pick = find('.media-upload');
+  const input = find('input[type=file]');
+  const dialog = find('dialog');
+  const preview = find('.media-preview');
+  let version = 0;
+  let busy = false;
+  let editing = true;
+  // Mantener los nodos de imagen evita volver a descargar originales de Drive
+  // en cada cambio de posición o de vista. Los diálogos usan una imagen propia.
+  const cards = new WeakMap();
+  const strip = new WeakMap();
+  function picture(item, cache = cards) {
+    if (!cache.has(item)) cache.set(item, thumbnail(item));
+    return cache.get(item);
+  }
+
+  let settings;
+  let library = [];
+  let siteUnavailable = false;
+  let saved = [];
+  let draft = [];
+  const changed = () => draft.join() !== saved.join();
+
+  function message(text, error = false) {
+    feedback.textContent = text;
+    feedback.toggleAttribute('data-error', error);
+  }
+
+  function lock(value) {
+    busy = value;
+    work.inert = value;
+    work.setAttribute('aria-busy', String(value));
+    for (const tab of tabs) tab.disabled = value || (siteUnavailable && tab.dataset.edit === 'carousel');
+    if (siteUnavailable && !value) retry.hidden = false;
+    retry.disabled = value;
+  }
+
+  function ask(title, text, label, contents = [], destructive = false) {
+    find('#media-confirm-title').textContent = title;
+    find('#media-confirm-info').textContent = text;
+    const confirm = find('[value="confirm"]');
+    confirm.textContent = label;
+    confirm.classList.toggle('media-destructive', destructive);
+    preview.replaceChildren(...contents);
+    dialog.returnValue = '';
+    dialog.showModal();
+    return new Promise(resolve => dialog.addEventListener('close', () => {
+      preview.querySelector('video')?.pause();
+      preview.replaceChildren();
+      resolve(dialog.returnValue === 'confirm' && !panel.hidden);
+    }, { once: true }));
+  }
+
+  async function load() {
+    const current = ++version;
+    retry.hidden = work.hidden = true;
+    lock(true);
+    message('Cargando fotos y videos…');
+    try {
+      const [config, records, photos] = await Promise.all([account.mediaSettings(), account.mediaLibrary(), sitePhotos().catch(() => null)]);
+      if (current !== version) return;
+      settings = config;
+      siteUnavailable = !photos;
+      library = [
+        ...records.map(record => record.mime_type === 'video/mp4' ? galleryVideo(record) : galleryPhoto(record)),
+        ...(photos || []), groupPhoto,
+      ];
+      saved = carouselPhotos(settings, library).map(item => item.key);
+      draft = [...saved];
+      if (siteUnavailable) editing = false;
+      message(siteUnavailable ? 'No se pudieron cargar las fotos de Portada y Nosotros. Puedes editar la galería.' : '', siteUnavailable);
+      render();
+      work.hidden = false;
+    } catch (error) {
+      if (current !== version) return;
+      message(error.message || 'No se pudo cargar la galería.', true);
+      retry.hidden = false;
+    } finally {
+      if (current === version) lock(false);
+    }
+  }
+
+  function move(index, step) {
+    const next = index + step;
+    if (next < 0 || next >= draft.length) return;
+    [draft[index], draft[next]] = [draft[next], draft[index]];
+    change();
+    const actions = slides.children[next].querySelectorAll('button');
+    const target = actions[step < 0 ? 0 : 1];
+    (target.disabled ? actions[step < 0 ? 1 : 0] : target).focus();
+  }
+
+  function toggle(key) {
+    const index = draft.indexOf(key);
+    if (index >= 0) draft.splice(index, 1);
+    else if (draft.length < maxSlides) draft.push(key);
+    change();
+  }
+
+  function change() {
+    message(!draft.length ? 'Elige al menos una foto para guardar.' : changed() ? 'Cambios sin guardar.' : '');
+    renderSequence();
+  }
+
+  function renderSequence() {
+    save.disabled = !draft.length || (!changed() && settings.selection !== null);
+    undo.hidden = !changed();
+    pick.disabled = editing && draft.length === maxSlides;
+    find('.media-count').textContent = draft.length + ' / ' + maxSlides;
+    slides.replaceChildren(...draft.map((key, index) => {
+      const item = library.find(entry => entry.key === key);
+      const li = element('li');
+      const description = (index + 1) + ', ' + item.title;
+      const left = button('←', '', () => move(index, -1), 'Adelantar foto ' + description);
+      const right = button('→', '', () => move(index, 1), 'Atrasar foto ' + description);
+      const remove = button('×', '', () => {
+        toggle(key);
+        (slides.children[Math.min(index, draft.length - 1)]?.lastElementChild || grid.querySelector('button'))?.focus();
+      }, 'Quitar del carrusel la foto ' + description);
+      left.disabled = index === 0;
+      right.disabled = index === draft.length - 1;
+      li.append(picture(item, strip), element('span', String(index + 1)), left, right, remove);
+      return li;
+    }));
+    for (const card of grid.querySelectorAll('[data-choice]')) {
+      const index = draft.indexOf(card.dataset.choice);
+      card.setAttribute('aria-pressed', String(index !== -1));
+      card.disabled = index === -1 && draft.length === maxSlides;
+      card.querySelector('.media-check').textContent = index === -1 ? '+' : String(index + 1);
+    }
+  }
+
+  function choice(item) {
+    const card = button('', 'media-choice', () => toggle(item.key), item.source + ' · ' + item.title);
+    card.dataset.choice = item.key;
+    const badge = element('span', '', 'media-check');
+    badge.setAttribute('aria-hidden', 'true');
+    card.append(picture(item), badge, element('span', item.title, 'media-caption'));
+    return card;
+  }
+
+  function publication(item) {
+    const card = element('article', '', 'media-publication');
+    const isVideo = item.type === 'video';
+    const onCover = saved.includes(item.key);
+    const label = isVideo ? 'Video' : item === groupPhoto ? 'Foto del sitio' : 'Foto';
+    const image = isVideo && !item.thumbnail ? element('span', '▶', 'media-no-cover') : picture(item);
+    card.append(image, element('span', label + (onCover ? ' · En carrusel' : ''), 'media-kind'), element('strong', item.title));
+    if (item === groupPhoto) {
+      card.append(button(settings.show_group ? 'Ocultar de la galería' : 'Mostrar en la galería', 'media-quiet', toggleGroup));
+    } else {
+      card.append(button('Borrar de Drive', 'media-quiet media-delete', () => trash(item), 'Borrar de Drive «' + item.title + '»'));
+    }
+    return card;
+  }
+
+  function render() {
+    for (const tab of tabs) tab.setAttribute('aria-pressed', String((tab.dataset.edit === 'carousel') === editing));
+    find('.media-sequence').hidden = !editing;
+    find('.media-more').hidden = editing;
+    find('.media-library-title').textContent = editing ? 'Fotos disponibles' : 'Fotos y videos';
+    find('.media-help').textContent = editing
+      ? 'Toca una foto para añadirla o quitarla. Las flechas cambian el orden.'
+      : 'Borrar mueve el archivo a la papelera de Google Drive y lo retira de la página. La foto del sitio solo se puede ocultar.';
+    const items = library.filter(item => editing ? item.type === 'photo' : item.key.startsWith('gallery:') || item === groupPhoto);
+    grid.replaceChildren(...items.map(editing ? choice : publication));
+    renderSequence();
+  }
+
+  async function run(task) {
+    if (busy || panel.hidden) return;
+    const current = version;
+    lock(true);
+    retry.hidden = true;
+    try {
+      await task(() => current === version);
+    } catch (error) {
+      if (current !== version) return;
+      message(error.message || 'No se pudo completar el cambio.', true);
+      if (error.status === 409) retry.hidden = false;
+    } finally {
+      if (current === version) lock(false);
+    }
+  }
+
+  async function trash(item) {
+    const isVideo = item.type === 'video';
+    const media = isVideo ? element('video') : thumbnail(item);
+    if (isVideo) {
+      media.controls = media.playsInline = true;
+      media.preload = 'metadata';
+      media.src = item.src;
+      if (item.thumbnail) media.poster = item.thumbnail;
+    }
+    const text = '«' + item.title + '» se moverá a la papelera de Google Drive y se quitará de la galería. ' +
+      (isVideo ? 'También se quitará del perfil del autor.' :
+        saved.length === 1 && saved[0] === item.key
+          ? 'Es la única foto del carrusel. En su lugar se mostrará la foto grupal del sitio.'
+          : 'Si aparece en el carrusel, también se quitará de allí.');
+    if (!await ask('¿Borrar ' + (isVideo ? 'este video' : 'esta foto') + '?', text, 'Mover a la papelera', [media], true)) return;
+    await run(async active => {
+      message('Moviendo a la papelera…');
+      const result = await account.trashMedia(item.id);
+      if (!active()) return;
+      if (!result.trashed) throw new Error('Drive no confirmó el cambio.');
+      library = library.filter(entry => entry !== item);
+      draft = draft.filter(key => key !== item.key);
+      if (saved.includes(item.key)) {
+        saved = saved.filter(key => key !== item.key);
+        if (!saved.length) saved = [groupPhoto.key];
+        if (!draft.length) draft = [...saved];
+        // Solo avanza la revisión si la portada coincide con la que esperábamos.
+        // Un guardado de otro administrador tendrá que resolverse al actualizar.
+        const fresh = await account.mediaSettings().catch(() => null);
+        if (!active()) return;
+        if (fresh?.revision === settings.revision + 1 && fresh.selection?.join() === saved.join()) {
+          settings = fresh;
+        }
+      }
+      announceUpdate();
+      render();
+      message('Archivo enviado a la papelera de Google Drive.');
+    });
+  }
+
+  function toggleGroup() {
+    run(async active => {
+      const visible = await account.showGroup(!settings.show_group);
+      if (!active()) return;
+      settings.show_group = visible;
+      announceUpdate();
+      render();
+      message(visible ? 'Foto grupal visible en la galería.' : 'Foto grupal oculta en la galería.');
+    });
+  }
+
+  async function upload(files) {
+    const space = editing ? maxSlides - draft.length : maxSlides;
+    if (files.length > space) {
+      message(editing ? 'Solo quedan ' + space + ' espacios en el carrusel.' : 'Sube hasta 10 fotos por vez.', true);
+      return;
+    }
+    const batch = files.map(file => {
+      const mime = photoTypes.get(file.name.split('.').pop().toLowerCase());
+      const title = file.name.replace(/\.[^.]+$/, '').trim().slice(0, 100) || 'Foto de Anástasi';
+      return { file, mime, title };
+    });
+    if (batch.some(({ file, mime }) => !mime || !file.size || file.size > 10 * 1024 * 1024)) {
+      message('Elige fotos JPG, PNG o WebP de hasta 10 MB cada una.', true);
+      return;
+    }
+    const images = batch.map(({ file }) => thumbnail({ src: URL.createObjectURL(file) }));
+    const title = batch.length === 1 ? '¿Publicar esta foto?' : '¿Publicar estas ' + batch.length + ' fotos?';
+    const note = 'Las fotos se publicarán ahora en la galería.' + (editing ? ' Guarda el carrusel para mostrarlas también en Inicio.' : '');
+    try {
+      if (!await ask(title, note, 'Publicar en galería', images)) return;
+    } finally {
+      images.forEach(image => URL.revokeObjectURL(image.src));
+    }
+    await run(async active => {
+      let count = 0;
+      for (const { file, mime, title } of batch) {
+        const transfer = {};
+        const label = 'Foto ' + (count + 1) + ' de ' + batch.length;
+        message(label + ' · Preparando…');
+        try {
+          const blob = file.slice(0, file.size, mime);
+          const url = URL.createObjectURL(blob);
+          try {
+            const check = new Image();
+            check.src = url;
+            await check.decode();
+          } catch { throw new Error('No se pudo abrir «' + file.name + '».'); }
+          finally { URL.revokeObjectURL(url); }
+          if (!active()) return;
+          await uploadContent(blob, title, transfer, percent => { if (active()) message(label + ' · ' + percent + ' %'); });
+          if (!active()) return;
+          await account.videoDecision(transfer.id, 'approved');
+        } catch (error) {
+          if (!active()) return;
+          if (count) {
+            render();
+            announceUpdate();
+          }
+          message(count + ' de ' + batch.length + ' publicadas. ' + error.message +
+            (transfer.id ? ' Revisa «Contenido para revisión» antes de volver a subir la foto.' : ''), true);
+          return;
+        }
+        if (!active()) return;
+        const item = galleryPhoto({ id: transfer.id, title });
+        library.unshift(item);
+        if (editing) draft.push(item.key);
+        count++;
+      }
+      render();
+      announceUpdate();
+      message((count === 1 ? 'Foto publicada.' : count + ' fotos publicadas.') + (editing ? ' Guarda el carrusel para actualizar Inicio.' : ''));
+    });
+  }
+
+  for (const tab of tabs) tab.addEventListener('click', () => {
+    if (!settings || work.hidden) return;
+    editing = tab.dataset.edit === 'carousel';
+    message(editing && changed() ? 'Cambios sin guardar.' : '');
+    render();
+  });
+  undo.addEventListener('click', () => { draft = [...saved]; change(); });
+  retry.addEventListener('click', async () => {
+    if (changed() && !await ask('¿Actualizar la lista?', 'Se descartarán los cambios sin guardar del carrusel.', 'Actualizar')) return;
+    load();
+  });
+  save.addEventListener('click', () => run(async active => {
+    message('Guardando carrusel…');
+    const result = await account.saveCarousel(draft, settings.revision);
+    if (!active()) return;
+    settings = result;
+    saved = [...draft];
+    renderSequence();
+    announceUpdate();
+    message('Carrusel guardado. El orden ya está disponible en Inicio.');
+  }));
+  pick.addEventListener('click', () => input.click());
+  input.addEventListener('change', () => {
+    const files = Array.from(input.files);
+    input.value = '';
+    if (files.length) upload(files);
+  });
+  window.addEventListener('beforeunload', event => {
+    if (changed() || (busy && !work.hidden)) event.preventDefault();
+  });
+  return {
+    setVisible(visible) {
+      if (visible && !busy && !changed()) load();
+      if (!visible && dialog.open) dialog.close('cancel');
+    },
+    reset() {
+      version++;
+      if (dialog.open) dialog.close('cancel');
+      siteUnavailable = false;
+      lock(false);
+      settings = undefined;
+      library = [];
+      saved = [];
+      draft = [];
+      editing = true;
+      retry.hidden = work.hidden = true;
+      grid.replaceChildren();
+      slides.replaceChildren();
+      message('');
+    },
+  };
+}

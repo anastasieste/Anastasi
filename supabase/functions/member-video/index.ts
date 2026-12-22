@@ -58,7 +58,7 @@ async function database<T>(name: string, parameters: object): Promise<T> {
     headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey, "Content-Type": "application/json" },
     body: JSON.stringify(parameters),
   });
-  if (!response.ok) throw new RequestError(503, "No se pudo guardar el estado del video.");
+  if (!response.ok) throw new RequestError(503, "No se pudo consultar o guardar el contenido.");
   return await response.json() as T;
 }
 function rpc<T>(operation: string, input: object = {}): Promise<T> {
@@ -113,7 +113,7 @@ function driveClient(urlKey: string, secretKey: string) {
 const drive = driveClient("VIDEO_DRIVE_TOKEN_URL", "VIDEO_DRIVE_TOKEN_SECRET");
 const readDrive = driveClient("PHOTO_TOKEN_URL", "PHOTO_TOKEN_SECRET");
 function driveError() {
-  return new RequestError(502, "El almacén de videos no respondió. Intenta nuevamente.");
+  return new RequestError(502, "Google Drive no respondió. Intenta nuevamente.");
 }
 async function fileInfo(driveId: string): Promise<DriveFile | null> {
   const response = await drive(driveApi + "/" + encodeURIComponent(driveId) + "?fields=id,size,mimeType,parents,trashed");
@@ -373,6 +373,68 @@ async function decide(request: Request, id: string, actor: string) {
   }
   return json({ status: decision });
 }
+const siteImageTypes = new Set(["image/jpeg", "image/png", "image/webp", "image/avif", "image/gif", "image/bmp"]);
+const sitePhotoKey = /^(about|carousel):([\w-]{10,128})$/;
+function validPhotoKey(key: unknown) {
+  return typeof key === "string" && (key === "local:grupal-provisional" || sitePhotoKey.test(key) ||
+    (key.startsWith("gallery:") && key === key.toLowerCase() && uuid.test(key.slice(8))));
+}
+async function availablePhoto(key: string) {
+  if (key === "local:grupal-provisional") return true;
+  if (key.startsWith("gallery:")) {
+    const record = await rpc<Submission | null>("get", { id: key.slice(8) });
+    return !!record && record.mime_type.startsWith("image/") && await availableInGallery(record);
+  }
+  const [, section, id] = sitePhotoKey.exec(key)!;
+  const folder = configured(section === "about" ? "PHOTO_DRIVE_ABOUT" : "PHOTO_DRIVE_CAROUSEL");
+  const response = await readDrive(driveApi + "/" + id + "?fields=id,mimeType,parents,trashed");
+  if (response.status === 404) return false;
+  if (!response.ok) throw driveError();
+  const info: DriveFile = await response.json();
+  return info.id === id && !info.trashed && !!info.parents?.includes(folder) && siteImageTypes.has(info.mimeType || "");
+}
+async function saveCarousel(request: Request, actor: string) {
+  const { selection, revision } = await request.json() ?? {};
+  if (!Number.isSafeInteger(revision) || revision < 0 || !Array.isArray(selection) || !selection.length ||
+      selection.length > 10 || new Set(selection).size !== selection.length || !selection.every(validPhotoKey)) {
+    throw new RequestError(400, "Selecciona entre 1 y 10 fotos diferentes.");
+  }
+  if (!(await Promise.all(selection.map(availablePhoto))).every(Boolean)) {
+    throw new RequestError(409, "Una foto ya no está disponible. Actualiza la lista.");
+  }
+  const settings = await database("portal_save_carousel", { actor, expected_revision: revision, selection });
+  if (!settings) throw new RequestError(409, "El carrusel cambió. Actualiza la lista antes de guardar.");
+  return json(settings);
+}
+
+async function trashMedia(request: Request, actor: string, id: string) {
+  if ((await request.json())?.confirm !== true) throw new RequestError(400, "Confirma que quieres borrar este archivo.");
+  const record = await rpc<Submission | null>("get", { id });
+  if (!record || record.status !== "approved") throw new RequestError(404, "La publicación ya no está en la galería.");
+
+  // La ruta solo acepta el UUID del portal. El archivo y la carpeta se resuelven en el servidor.
+  const info = await fileInfo(record.drive_id);
+  if (!info || info.id !== record.drive_id || info.mimeType !== record.mime_type || Number(info.size) !== record.bytes ||
+      !info.parents?.includes(folders(record.mime_type).approved)) {
+    throw new RequestError(409, "El archivo cambió o ya no está en la carpeta de aprobados de Drive.");
+  }
+  if (!info.trashed) {
+    const response = await drive(driveApi + "/" + encodeURIComponent(record.drive_id) + "?fields=id,trashed", {
+      method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ trashed: true }),
+    });
+    const result = response.ok ? await response.json() : null;
+    if (result?.id !== record.drive_id || result.trashed !== true) {
+      throw new RequestError(502, "Drive no confirmó el envío a la papelera. Intenta de nuevo.");
+    }
+  }
+  // Si el primer intento se interrumpió después del PATCH, basta con completar el registro.
+  const completed = await database<boolean>("portal_finish_trash", {
+    actor, media_id: id, expected_drive_id: record.drive_id,
+  }).catch(() => false);
+  if (!completed) throw new RequestError(503, "Drive recibió el archivo en la papelera. Reintenta para actualizar la galería.");
+  return json({ trashed: true });
+}
+
 async function cleanup(request: Request) {
   const expected = configured("VIDEO_CLEANUP_SECRET");
   const incoming = request.headers.get("Authorization") || "";
@@ -408,6 +470,11 @@ Deno.serve(async request => {
     if (action === "cleanup" && request.method === "POST") return await cleanup(request);
     if (action === "gallery" && !id && request.method === "GET") return await gallery();
     if (action === "photos" && !id && request.method === "GET") return await gallery(true);
+    if (action === "carousel" && !id && !extra && request.method === "POST") {
+      const actor = await identify(request);
+      await requireMember(actor, true);
+      return await saveCarousel(request, actor);
+    }
     if (extra || (!["start", "access", "outro"].includes(action) && !uuid.test(id))) throw new RequestError(404, "Ruta no disponible.");
     if (action === "cover" && request.method === "GET") {
       const record = await rpc<Submission | null>("get", { id });
@@ -424,8 +491,9 @@ Deno.serve(async request => {
     if (action === "outro" && !id && request.method === "GET") return await outro(actor);
     if (action === "start" && !id && request.method === "POST") return await beginUpload(request, actor);
     if (action === "upload" && ["POST", "PUT"].includes(request.method)) return await transfer(request, await ownUpload(id, actor), actor);
-    if (["preview", "decide"].includes(action) && request.method === "POST") {
+    if (["preview", "decide", "trash"].includes(action) && request.method === "POST") {
       await requireMember(actor, true);
+      if (action === "trash") return await trashMedia(request, actor, id);
       if (action === "decide") return await decide(request, id, actor);
       const record = await rpc<Submission | null>("get", { id });
       if (record) return await previewTicket(record, actor);
@@ -434,6 +502,6 @@ Deno.serve(async request => {
   } catch (error) {
     if (error instanceof RequestError) return json({ message: error.message }, error.status);
     if (error instanceof SyntaxError) return json({ message: "La solicitud no es válida." }, 400);
-    return json({ message: "No se pudo completar la operación de video. Intenta nuevamente." }, 502);
+    return json({ message: "No se pudo completar la operación. Intenta nuevamente." }, 502);
   }
 });

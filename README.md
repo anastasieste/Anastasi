@@ -53,26 +53,11 @@ Repositorio oficial: [anastasieste/Anastasi](https://github.com/anastasieste/Ana
 
 ## Fotografías del carrusel
 
-Guarda los archivos autorizados en `Página WEB/assets/images/carousel/`. Recomendación: WebP o AVIF, proporción horizontal 2:1 y ancho de aproximadamente 1600 px. Las fotografías con otras proporciones se muestran completas con espacio negro, sin recortarlas.
+Entra al **Panel Admin → Galería y carrusel → Editar carrusel**. Elige de 1 a 10 fotos. Puedes combinar fotos publicadas en la galería con las imágenes de las carpetas de Portada y Nosotros y la foto grupal del sitio. Las flechas cambian el orden. **Guardar carrusel** publica esa selección en Inicio. **Quitar** solo la saca del carrusel. Puedes deshacer los cambios antes de guardar.
 
-Edita `carouselImages` en `js/data/content.js`:
+**Subir fotos** acepta JPG, PNG y WebP de hasta 10 MB cada una. Al confirmar, el administrador publica las fotos en la galería. Si se suben desde Editar carrusel, también se añaden a la selección sin guardar. Se recomienda una proporción horizontal de 2:1 y un ancho de unos 1600 px.
 
-```js
-{
-  id: 'foto-001',
-  src: 'assets/images/carousel/foto-001.webp',
-  title: 'Título confirmado',
-  description: 'Descripción de la fotografía',
-  alt: 'Descripción útil de lo que muestra la imagen',
-  order: 1,
-  // Opcional: versiones de menor peso para pantallas pequeñas.
-  srcset: 'assets/images/carousel/foto-001-800.webp 800w, assets/images/carousel/foto-001.webp 1600w'
-}
-```
-
-El carrusel muestra tres encuadres de `GrupalPrueba.jpg`, también visible provisionalmente en Nosotros y Galería. Sustitúyelos cuando lleguen las fotografías oficiales. Ajusta también el enlace `rel="preload"` de `index.html` para precargar la primera fotografía real. No es necesario modificar la lógica del carrusel. La foto de prueba está identificada como provisional en la galería.
-
-El componente admite listas vacías, una sola imagen y múltiples imágenes. Con dos imágenes, la misma vecina aparece en ambos extremos del bucle. Renderiza un máximo de cinco posiciones y precarga las cercanas. El reflejo es una copia visual CSS, nunca una modificación del archivo.
+Hasta el primer guardado se muestran las primeras 10 fotos de la carpeta de portada en orden de nombre. Si falta una foto se omite. Si faltan todas se muestra la foto grupal local. El carrusel funciona con una sola imagen y con dos repite el ciclo. Se recomiendan al menos tres. El componente renderiza como máximo cinco posiciones y precarga las cercanas.
 
 ### Velocidad y movimiento
 
@@ -82,19 +67,17 @@ Hay flechas, teclado (izquierda/derecha), clic en laterales, arrastre con mouse,
 
 ## Textos y estilo
 
-Edita los textos de las secciones en `index.html`. Los títulos y descripciones del carrusel se editan en `js/data/content.js`. Los colores globales están en `:root` de `css/styles.css`. Se utilizan fuentes del sistema para evitar descargas y servicios externos.
+Edita los textos de las secciones en `index.html`. Los colores globales están en `:root` de `css/styles.css`. Se utilizan fuentes del sistema para evitar descargas y servicios externos.
 
 El archivo `assets/images/branding/Chango2.png` es una copia exacta del original, verificada con SHA-256. Los iconos PNG son copias redimensionadas para instalación; el icono maskable añade un margen negro. No se redibujó ni recortó el diseño. No aplicar filtros al logo.
 
 ## Escuadrones y galería
 
-Los códigos oficiales se definen en `squadCodes`. En la web se muestran solo los escuadrones con miembros aprobados. `galleryItems` contiene la foto grupal provisional. Sus esquemas están documentados en `js/data/content.js`. Añadir objetos crea las tarjetas automáticamente.
+Los códigos oficiales se definen en `squadCodes`. En la web se muestran solo los escuadrones con miembros aprobados. No incluyas datos personales ni material privado en el repositorio público.
 
-Para escuadrones utiliza `id`, `code`, `name`, `badge`, `photo`, `description` y `members: [{ callsign }]`. No incluyas datos personales no destinados a publicación.
+En **Panel Admin → Galería y carrusel → Editar galería** puedes publicar fotos o abrir la subida de videos. Para retirar una publicación, usa **Borrar de Drive**. Revisa la vista previa y confirma **Mover a la papelera**. Al hacerlo, el archivo sale de la galería y de cualquier carrusel o perfil que lo muestre. Recuperar un archivo en Drive no vuelve a publicarlo automáticamente. La foto grupal provisional pertenece al sitio y solo se puede ocultar de la galería.
 
-En galería utiliza `type: 'photo'` o `'video'`, `src`, `thumbnail`, `title`, `alt`, `callsign`, `squad`, `publishedAt` (AAAA-MM-DD) y `approved: true`. Solo esos registros aprobados se muestran. Los filtros, el visor de fotos y la reproducción de videos están preparados. El visor se cierra con Escape o con su botón. La foto provisional es el único elemento disponible.
-
-**El campo `approved` es una convención de contenido estático, no una barrera de seguridad.** No incluyas material privado o pendiente de aprobación en el repositorio público. Una futura integración deberá filtrar y autorizar en el servidor antes de enviar datos al cliente.
+Los envíos de miembros siguen en **Contenido para revisión**. Consulta la [configuración del servidor](supabase/README.md#galería-y-carrusel) antes de activar los nuevos controles.
 
 ## PWA y actualizaciones
 
@@ -106,7 +89,7 @@ Al publicar cambios, incrementa `VERSION` en `sw.js`. Las actualizaciones espera
 
 ## Comprobaciones
 
-Con el servidor local activo, abre <http://127.0.0.1:4173/tests/carousel.html>. La página ejecuta pruebas reales del componente con 0, 1, 2, 3 y 7 imágenes: ciclos, navegación inversa, teclado, gestos sintéticos, foco, pausa, autoplay con el ratón sobre el carrusel y movimiento reducido. Mantén esa pestaña visible hasta que muestre el resultado (unos 11 segundos). No se publica con el sitio.
+Con el servidor local activo, abre <http://127.0.0.1:4173/tests/carousel.html>. La página ejecuta pruebas reales del componente con 0, 1, 2, 3, 7 y 10 imágenes: ciclos, navegación inversa, teclado, gestos sintéticos, foco, pausa, autoplay con el ratón sobre el carrusel y movimiento reducido. Mantén esa pestaña visible hasta que muestre el resultado (unos 11 segundos). No se publica con el sitio.
 
 Para comprobar sintaxis y preparar el sitio:
 

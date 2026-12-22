@@ -5,17 +5,14 @@ export function setupVideoReview() {
   const status = document.querySelector('#admin-video-status');
   const panel = document.querySelector('#admin-video-section');
   const confirmation = document.querySelector('#video-decision');
-  const tabs = [...document.querySelectorAll('[data-admin-section]')];
-  const memberPanels = ['solicitudes', 'admin-members-section'].map(id => document.getElementById(id));
   const date = new Intl.DateTimeFormat('es-PR', { dateStyle: 'medium', timeStyle: 'short' });
-  let enabled = false;
   let version = 0;
   let confirmDecision;
 
   confirmation.addEventListener('close', () => {
     const action = confirmDecision;
     confirmDecision = undefined;
-    if (enabled && !panel.hidden && confirmation.returnValue === 'confirm') action?.();
+    if (!panel.hidden && confirmation.returnValue === 'confirm') action?.();
   });
 
   function clearPlayback() {
@@ -25,17 +22,15 @@ export function setupVideoReview() {
       video.load();
     }
   }
-  function select(videos) {
-    panel.hidden = !videos;
-    memberPanels.forEach(section => { section.hidden = videos; });
-    tabs.forEach(button => button.setAttribute('aria-pressed', String((button.dataset.adminSection === 'videos') === videos)));
-    if (videos) load();
-    else {
-      version++;
-      if (confirmation.open) confirmation.close('cancel');
-      clearPlayback();
-      list.replaceChildren();
-    }
+  function setVisible(visible) {
+    if (visible) return load();
+    version++;
+    confirmDecision = undefined;
+    if (confirmation.open) confirmation.close('cancel');
+    confirmation.querySelector('p').textContent = '';
+    clearPlayback();
+    list.replaceChildren();
+    status.textContent = '';
   }
   function create(tag, text, className) {
     const element = document.createElement(tag);
@@ -101,7 +96,7 @@ export function setupVideoReview() {
           message.textContent = 'Guardando decisión…';
           try {
             await account.videoDecision(record.id, decision);
-            if (enabled && !panel.hidden) await load(decision === 'approved'
+            if (details.isConnected && !panel.hidden) await load(decision === 'approved'
               ? (isPhoto ? 'Foto aprobada y publicada.' : 'Video aprobado y publicado.')
               : (isPhoto ? 'Foto rechazada.' : 'Video rechazado.'));
           } catch (error) {
@@ -120,12 +115,11 @@ export function setupVideoReview() {
     status.textContent = 'Cargando contenido…';
     try {
       const records = await account.contentQueue();
-      if (current !== version || !enabled || panel.hidden) return;
+      if (current !== version || panel.hidden) return;
       clearPlayback();
       list.replaceChildren(...records.map(row));
       status.textContent = [feedback, records.length ? '' : 'No hay contenido pendiente.'].filter(Boolean).join(' ');
     } catch (error) { if (current === version) status.textContent = error.message; }
   }
-  tabs.forEach(button => button.addEventListener('click', () => { if (enabled) select(button.dataset.adminSection === 'videos'); }));
-  return { setEnabled(value) { enabled = value; select(false); } };
+  return { setVisible };
 }

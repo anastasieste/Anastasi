@@ -1,5 +1,6 @@
 <!doctype html><html lang="es"><meta charset="utf-8"><title>Validación de Anástasi</title><style>body{font:16px system-ui;max-width:900px;margin:30px auto}#fixture{height:160px;overflow:hidden}.carousel-stage img{width:30px}.carousel-card{display:inline-block}.reflection{display:none}.pass{color:#17662d}.fail{color:#ac1020}</style><h1>Validación del carrusel</h1><p id="summary">Ejecutando…</p><div id="fixture"></div><ol id="results"></ol><script type="module">
 import { CinematicCarousel } from '../Página WEB/js/components/carousel.js';
+import { carouselPhotos, groupPhoto } from '../Página WEB/js/media-library.js';
 const fixture = document.querySelector('#fixture');
 const results = document.querySelector('#results');
 let passes = 0, failures = 0;
@@ -10,7 +11,16 @@ function create(count, duration = 0) {
   return new CinematicCarousel(fixture.firstElementChild, Array.from({length:count}, (_,i)=>({src:'../Página WEB/assets/images/carousel/demo-01.svg',alt:`Prueba ${i}`})),{interval:1500,duration});
 }
 try {
-  for (const count of [0,1,2,3,7]) {
+  const folder = Array.from({ length: 12 }, (_, i) => ({ key: 'carousel:site-photo-' + i, type: 'photo' }));
+  const photo = { key: 'gallery:foto', type: 'photo' };
+  const video = { key: 'gallery:video', type: 'video' };
+  const library = [groupPhoto, ...folder, photo, video];
+  check(carouselPhotos({}, library).length === 10, 'Antes de editar se muestran hasta diez fotos de la carpeta original');
+  const chosen = carouselPhotos({ selection: [photo.key, 'ausente', video.key, folder[2].key, photo.key] }, library);
+  check(chosen.length === 2 && chosen[0] === photo && chosen[1] === folder[2], 'Se mantienen el orden y las fotos disponibles, sin videos ni duplicados');
+  check(carouselPhotos({ selection: ['ausente'] }, library)[0] === groupPhoto, 'La foto de respaldo evita que la portada quede vacía');
+  check(carouselPhotos({ selection: [photo.key] }, library).length === 1, 'Se admite elegir una sola foto de la galería');
+  for (const count of [0,1,2,3,7,10]) {
     const carousel = create(count);
     check(fixture.querySelectorAll('.carousel-card').length === (count ? 5 : 0), `${count} imágenes: cantidad de elementos acotada`);
     if (!count) check([...fixture.querySelectorAll('.carousel-arrow')].every(button=>button.hidden), `${count} imágenes: controles ocultos`);

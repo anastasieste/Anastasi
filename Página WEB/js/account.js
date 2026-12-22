@@ -190,6 +190,18 @@ export const account = {
   profileVideos: member_id => rpc('portal_profile_videos', { member_id }),
   publicVideos: () => request('/functions/v1/member-video/gallery'),
   publicPhotos: () => request('/functions/v1/member-video/photos'),
+  mediaSettings: () => request('/rest/v1/rpc/portal_media_settings', { body: {} }),
+  async mediaLibrary() {
+    const items = new Map();
+    for (let offset = 0; ; offset += 100) {
+      const page = await rpc('portal_media_library', { page_offset: offset });
+      for (const item of page) items.set(item.id, item);
+      if (page.length < 100) return [...items.values()];
+    }
+  },
+  showGroup: visible => rpc('portal_group_visibility', { visible }),
+  saveCarousel: (selection, revision) => memberRequest('/functions/v1/member-video/carousel', { body: { selection, revision } }),
+  trashMedia: id => memberRequest('/functions/v1/member-video/trash/' + encodeURIComponent(id), { body: { confirm: true } }),
   contentQueue: () => rpc('portal_content_queue'),
   videoEditorAccess: () => memberRequest('/functions/v1/member-video/access', { method: 'POST' }),
   videoOutro: () => memberRequest('/functions/v1/member-video/outro', { binary: true }),

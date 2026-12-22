@@ -1,57 +1,69 @@
-import { carouselSettings, squadCodes, galleryItems } from './data/content.js?v=1.8';
-import { accountConfig } from './data/account-config.js';
+import { carouselSettings, squadCodes } from './data/content.js?v=1.8';
+import { carouselPhotos, galleryPhoto, galleryVideo, groupPhoto, sitePhotos } from './media-library.js?v=2.1';
 import { CinematicCarousel } from './components/carousel.js?v=2.0';
 import { renderSquads, setupGallery } from './components/collections.js?v=1.14';
-import { account, formMessage, initializeAccountForms, publicSquadAvatar, submitAccountForm, videoCover, videoPlayback, watchMemberSession } from './account.js?v=1.14';
+import { account, formMessage, initializeAccountForms, publicSquadAvatar, submitAccountForm, watchMemberSession } from './account.js?v=2.1';
 import { setupMemberMenu } from './member-menu.js?v=1.14';
 import { setupSiteNavigation } from './site-navigation.js?v=2.0';
 
-const photoFeed = `${accountConfig.url}/functions/v1/site-photos`;
-function photoSource(section, { id, version }) {
-  return `${photoFeed}?${new URLSearchParams({ section, id, v: version })}`;
-}
-const fallbackPhoto = 'assets/images/carousel/GrupalPrueba.jpg';
-const fallbackCarousel = [
-  { src: fallbackPhoto, alt: 'Retrato grupal de jugadores de Anástasi' },
-  { src: fallbackPhoto, focus: '0% center', alt: 'Retrato grupal de Anástasi, encuadre izquierdo' },
-  { src: fallbackPhoto, focus: '100% center', alt: 'Retrato grupal de Anástasi, encuadre derecho' },
-];
-
-async function showSitePhotos() {
-  let carousel = [];
-  let about = [];
-  try {
-    const response = await fetch(photoFeed);
-    if (response.ok) {
-      const photos = await response.json();
-      if (Array.isArray(photos.carousel)) carousel = photos.carousel;
-      if (Array.isArray(photos.about)) about = photos.about;
+const showPublishedContent = setupGallery([]);
+let carousel;
+let galleryVersion = 0;
+let settings;
+let site;
+function showAbout(photos) {
+  const container = document.querySelector('.about-photos');
+  container.replaceChildren(...photos.map(photo => {
+    const image = document.createElement('img');
+    image.alt = photo.alt;
+    image.loading = 'lazy';
+    image.decoding = 'async';
+    image.fetchPriority = 'low';
+    if (photo.width && photo.height) {
+      image.width = photo.width;
+      image.height = photo.height;
     }
-  } catch { /* La imagen local mantiene disponible el carrusel. */ }
-  const images = carousel.length ? carousel.map((photo, index) => ({
-    src: photoSource('carousel', photo),
-    alt: `Fotografía ${index + 1} de Anástasi`,
-  })) : fallbackCarousel;
-  new CinematicCarousel(document.querySelector('.carousel'), images, carouselSettings);
-  if (about.length) {
-    const photos = document.querySelector('.about-photos');
-    photos.append(...about.map((photo, index) => {
-      const image = document.createElement('img');
-      image.alt = `Fotografía ${index + 1} de la comunidad Anástasi`;
-      image.loading = 'lazy';
-      image.decoding = 'async';
-      image.fetchPriority = 'low';
-      if (photo.width && photo.height) {
-        image.width = photo.width;
-        image.height = photo.height;
-      }
-      image.src = photoSource('about', photo);
-      return image;
-    }));
-    photos.hidden = false;
+    image.src = photo.src;
+    return image;
+  }));
+  container.hidden = !photos.length;
+}
+
+async function refreshGallery(reloadSite = false) {
+  const version = ++galleryVersion;
+  const gallery = account.publicPhotos().then(rows => rows.map(galleryPhoto)).catch(() => []);
+  const videos = account.publicVideos().then(rows => rows.map(galleryVideo)).catch(() => []);
+  const siteRequest = site && !reloadSite ? site : sitePhotos().catch(() => site || []);
+  const config = await account.mediaSettings().catch(() => settings);
+  if (version !== galleryVersion) return;
+  settings = config;
+
+  // La galería no necesita esperar a las carpetas de Portada y Nosotros.
+  Promise.all([videos, gallery]).then(([clips, images]) => {
+    if (version !== galleryVersion) return;
+    const published = [...clips, ...images];
+    if (config?.show_group !== false) published.push(groupPhoto);
+    showPublishedContent(published);
+  });
+
+  const photos = await siteRequest;
+  if (version !== galleryVersion) return;
+  if (site !== photos) showAbout(photos.filter(photo => photo.key.startsWith('about:')));
+  site = photos;
+  const needsGallery = settings?.selection?.some(key => key.startsWith('gallery:'));
+  const slides = carouselPhotos(settings, [groupPhoto, ...site, ...(needsGallery ? await gallery : [])]);
+  if (version !== galleryVersion) return;
+  if (!carousel || JSON.stringify(slides) !== JSON.stringify(carousel.images)) {
+    carousel?.destroy();
+    carousel = new CinematicCarousel(document.querySelector('.carousel'), slides, carouselSettings);
   }
 }
-showSitePhotos();
+refreshGallery();
+window.addEventListener('hashchange', () => { if (location.hash === '#galeria') refreshGallery(); });
+window.addEventListener('pageshow', event => { if (event.persisted) refreshGallery(true); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && location.hash === '#galeria') refreshGallery(); });
+window.addEventListener('storage', event => { if (event.key === 'anastasi.media.updated') refreshGallery(true); });
+
 account.squadCounts().then(counts => {
   const squads = squadCodes.flatMap(code => {
     const count = counts.get(code);
@@ -60,22 +72,6 @@ account.squadCounts().then(counts => {
   });
   renderSquads(document.querySelector('#squad-list'), squads, account.publicSquadRoster, publicSquadAvatar);
 }).catch(() => {});
-const showPublishedContent = setupGallery(galleryItems);
-let galleryVersion = 0;
-async function refreshGallery() {
-  const version = ++galleryVersion;
-  const [videos, photos] = await Promise.all([account.publicVideos().catch(() => []), account.publicPhotos().catch(() => [])]);
-  if (version !== galleryVersion) return;
-  const publishedVideos = videos.map(item => ({
-    type: 'video', title: item.title, src: videoPlayback(item.id), thumbnail: item.has_cover ? videoCover(item.id) : null,
-  }));
-  const publishedPhotos = photos.map(item => ({ type: 'photo', alt: 'Foto de Anástasi', src: videoPlayback(item.id) }));
-  showPublishedContent([...publishedVideos, ...publishedPhotos]);
-}
-refreshGallery();
-window.addEventListener('hashchange', () => { if (location.hash === '#galeria') refreshGallery(); });
-window.addEventListener('pageshow', event => { if (event.persisted) refreshGallery(); });
-document.addEventListener('visibilitychange', () => { if (!document.hidden && location.hash === '#galeria') refreshGallery(); });
 document.querySelector('#year').textContent = new Date().getFullYear();
 
 const { nav, toggle, desktop, closeMenu } = setupSiteNavigation(document.querySelector('.header'));
