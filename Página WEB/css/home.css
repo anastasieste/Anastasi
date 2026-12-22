@@ -12,7 +12,7 @@
   text-align: left;
 }
 .squad-card-toggle:focus-visible { outline-offset: -5px; }
-.squad-card-toggle::after {
+.squad-card-toggle::after, .gallery-album summary::after {
   content: '';
   flex: none;
   width: 9px;
@@ -22,7 +22,7 @@
   transform: translateY(-2px) rotate(45deg);
   transition: transform .28s var(--ease);
 }
-.squad-card-toggle[aria-expanded="true"]::after { transform: translateY(2px) rotate(225deg); }
+.squad-card-toggle[aria-expanded="true"]::after, .gallery-album[open] summary::after { transform: translateY(2px) rotate(225deg); }
 .squad-card-toggle[data-loading] { cursor: progress; }
 .squad-card-toggle img { width: auto; max-height: 190px; object-fit: contain; }
 .squad-card-name { display: block; margin-bottom: 6px; font-size: 24px; font-weight: 700; color: var(--text); }
@@ -368,12 +368,57 @@
 .filter-track button { min-width: 72px; padding-inline: clamp(12px, 1.5vw, 24px); }
 .gallery-filters > span { font-size: 14px; color: var(--muted); }
 .gallery-list, .squad-list.has-content { padding-top: 26px; }
-.gallery-list.has-content, .squad-list.has-content {
+.gallery-list.has-content, .squad-list.has-content, .album-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
   gap: 18px;
   align-items: start;
 }
+.gallery-album {
+  grid-column: 1 / -1;
+  min-width: 0;
+  border-top: 1px solid var(--line);
+}
+.gallery-album summary {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  padding: 20px 10px 20px 0;
+  list-style: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.gallery-album summary::-webkit-details-marker { display: none; }
+.gallery-album summary::before {
+  content: '';
+  flex: none;
+  width: 32px;
+  height: 24px;
+  margin-top: 7px;
+  border-radius: 7px;
+  border: 1px solid #ffbb8655;
+  background: linear-gradient(155deg, #ffb27f59, #eb774113);
+  box-shadow: var(--glass-highlight), 0 -6px 0 -3px #ff976eaa, 0 -12px 0 -6px #ff976e55;
+}
+.gallery-album h3 {
+  flex: 1;
+  font-size: clamp(20px, 2vw, 28px);
+  font-weight: 600;
+  letter-spacing: -.035em;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.album-count {
+  display: block;
+  margin-top: 5px;
+  font-size: 14px;
+  font-weight: 450;
+  letter-spacing: normal;
+  color: var(--muted);
+}
+.album-label { color: var(--terracotta-light); }
+.album-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); padding-bottom: 12px; }
+.album-grid .media-card img { aspect-ratio: 16 / 9; }
 .media-card, .squad-card {
   overflow: clip;
   padding: 0;
@@ -404,7 +449,20 @@
   border-block: 9px solid transparent;
   border-left: 14px solid white;
 }
-.media-card h3 { margin: 14px 19px 18px; font-size: 17px; font-weight: 550; }
+.media-title { margin: 14px 19px 18px; font-size: 17px; font-weight: 550; overflow-wrap: anywhere; }
+.album-grid .media-title {
+  grid-area: 1 / 1;
+  align-self: end;
+  z-index: 1;
+  margin: 0;
+  padding: 32px 18px 14px;
+  background: linear-gradient(transparent, #000d);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 15px;
+}
+.media-content p { overflow-wrap: anywhere; }
 .squad-card-toggle { padding: 24px 28px; }
 .squad-card-name { letter-spacing: -.025em; font-weight: 600; }
 .squad-roster-list { border-top-color: var(--line); }
@@ -445,6 +503,15 @@
   .sponsor-link { margin-left: 0; }
   .footer nav { margin-left: 0; width: 100%; }
 }
+@media (max-width: 660px) {
+  .album-grid { gap: 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .album-grid .media-card:first-child:nth-last-child(odd) { grid-column: 1 / -1; }
+  .album-grid .media-card:not(:first-child:nth-last-child(odd)) img { aspect-ratio: 4 / 3; object-fit: cover; }
+  .album-grid .media-card { border-radius: 17px; }
+  .album-grid .media-card-video::before { width: 36px; height: 36px; }
+  .album-grid .media-card-video::after { border-block-width: 6px; border-left-width: 10px; }
+  .album-grid .media-title { padding: 24px 10px 8px; font-size: 13px; }
+}
 
 /* Las entradas se ejecutan una vez. El desplazamiento controla la profundidad. */
 @keyframes light-in {
@@ -457,6 +524,7 @@
   to { transform: translateY(9%); }
 }
 @media (prefers-reduced-motion: no-preference) {
+  .gallery-album[open] .album-grid { animation: rise .35s var(--ease); }
   .hero-light { animation: light-in 1.2s var(--ease); }
   .hero-top > * { animation: rise .66s var(--ease) backwards; }
   .hero-description { animation-delay: .07s; }
@@ -484,6 +552,7 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  .gallery-album summary:hover { color: var(--terracotta-light); }
   .media-card:hover, .squad-card:has(.squad-card-toggle[aria-expanded="false"]):hover { transform: translateY(-4px); }
   .media-card:hover img { transform: scale(1.025); }
   .media-card-video:hover::before { scale: 1.11; }

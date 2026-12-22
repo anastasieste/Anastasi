@@ -1,6 +1,8 @@
-import { account } from './account.js?v=2.1';
-import { uploadContent } from './content-transfer.js?v=1.14';
-import { carouselPhotos, galleryPhoto, galleryVideo, groupPhoto, maxSlides, sitePhotos } from './media-library.js?v=2.1';
+import { createEventPicker } from './event-picker.js?v=2.3';
+import { setupGalleryEvents } from './gallery-events.js?v=2.3';
+import { account } from './account.js?v=2.3';
+import { uploadContent } from './content-transfer.js?v=2.3';
+import { carouselPhotos, galleryPhoto, galleryVideo, groupPhoto, maxSlides, sitePhotos } from './media-library.js?v=2.3';
 
 const photoTypes = new Map([['jpg', 'image/jpeg'], ['jpeg', 'image/jpeg'], ['png', 'image/png'], ['webp', 'image/webp']]);
 
@@ -46,6 +48,7 @@ export function setupMediaManager(panel) {
     <p class="media-feedback" role="status"></p>
     <button type="button" class="media-quiet media-retry" hidden>Actualizar lista</button>
     <div class="media-work" hidden>
+      <details class="media-events" hidden></details>
       <div class="media-sequence">
         <div class="media-row">
           <h3>Orden de aparición <span class="media-count"></span></h3>
@@ -73,7 +76,8 @@ export function setupMediaManager(panel) {
       <div class="media-preview"></div>
       <p id="media-confirm-info"></p>
       <form method="dialog" class="media-buttons">
-        <button class="media-quiet" value="cancel" autofocus>Cancelar</button>
+        <div class="account-form media-field" hidden></div>
+        <button class="media-quiet" type="button" value="cancel" autofocus>Cancelar</button>
         <button class="account-submit" value="confirm"></button>
       </form>
     </dialog>`;
@@ -91,7 +95,19 @@ export function setupMediaManager(panel) {
   const pick = find('.media-upload');
   const input = find('input[type=file]');
   const dialog = find('dialog');
+  dialog.querySelector('[value="cancel"]').addEventListener('click', () => dialog.close('cancel'));
   const preview = find('.media-preview');
+  const field = find('.media-field');
+  const events = setupGalleryEvents(find('.media-events'), {
+    ask, run, message,
+    update(event) {
+      if (event) {
+        for (const item of library) if (item.event_id === event.id) item.event_name = event.name;
+      }
+      announceUpdate();
+      render();
+    },
+  });
   let version = 0;
   let busy = false;
   let editing = true;
@@ -175,7 +191,9 @@ export function setupMediaManager(panel) {
     retry.disabled = value;
   }
 
-  function ask(title, text, label, contents = [], destructive = false) {
+  function ask(title, text, label, contents = [], destructive = false, control = null) {
+    field.hidden = !control;
+    field.replaceChildren(...(control ? [control] : []));
     find('#media-confirm-title').textContent = title;
     find('#media-confirm-info').textContent = text;
     const confirm = find('[value="confirm"]');
@@ -184,7 +202,9 @@ export function setupMediaManager(panel) {
     preview.replaceChildren(...contents);
     dialog.returnValue = '';
     dialog.showModal();
+    if (control) control.querySelector('input:enabled, select:enabled')?.focus({ preventScroll: true });
     return new Promise(resolve => dialog.addEventListener('close', () => {
+      field.replaceChildren();
       preview.querySelector('video')?.pause();
       preview.replaceChildren();
       resolve(dialog.returnValue === 'confirm' && !panel.hidden);
@@ -200,14 +220,20 @@ export function setupMediaManager(panel) {
     lock(true);
     message('Cargando fotos y videos…');
     try {
-      const [feed, photos] = await Promise.all([account.mediaFeed(), sitePhotos().catch(() => null)]);
+      // Al volver de una revisión, renovar la biblioteca sin adoptar la
+      // revisión de otro administrador sobre un borrador sin guardar.
+      const keepDraft = previous && changed() && canPublish();
+      const [feed, photos] = keepDraft
+        ? [{ settings }, library.filter(item => /^(carousel|about):/.test(item.key))]
+        : await Promise.all([account.mediaFeed(), sitePhotos().catch(() => null)]);
       if (current !== version) return;
-      settings = feed.settings;
-      const items = canManage()
+      const items = Number.isSafeInteger(feed.settings?.revision)
         ? (await account.mediaLibrary()).map(record => record.mime_type === 'video/mp4' ? galleryVideo(record) : galleryPhoto(record))
         : [...feed.photos.map(galleryPhoto), ...(await account.publicVideos()).map(galleryVideo)];
       if (current !== version) return;
+      settings = feed.settings;
       siteUnavailable = !photos;
+      events.refresh();
       library = [...items, ...(photos ?? pendingSitePhotos(previous)), groupPhoto];
       saved = carouselPhotos(settings, library).map(item => item.key);
       const available = new Set(library.filter(item => item.type === 'photo').map(item => item.key));
@@ -300,6 +326,10 @@ export function setupMediaManager(panel) {
     if (item === groupPhoto) {
       card.append(button(settings.show_group ? 'Ocultar de la galería' : 'Mostrar en la galería', 'media-quiet', toggleGroup));
     } else {
+      const destination = button(item.event_name || 'Asignar evento', 'media-assign', () => events.assign(item),
+        'Cambiar evento de «' + item.title + '» · ' + (item.event_name || 'Galería general'));
+      destination.title = item.event_name || 'Asignar evento';
+      card.append(destination);
       card.append(button('Borrar de Drive', 'media-quiet media-delete', () => trash(item), 'Borrar de Drive «' + item.title + '»'));
     }
     return card;
@@ -308,6 +338,7 @@ export function setupMediaManager(panel) {
   function render() {
     updateTabs();
     showAvailability();
+    find('.media-events').hidden = editing || !canManage();
     find('.media-sequence').hidden = !editing;
     find('.media-more').hidden = editing;
     find('.media-library-title').textContent = editing ? 'Fotos disponibles' : 'Fotos y videos';
@@ -404,15 +435,19 @@ export function setupMediaManager(panel) {
     const images = batch.map(({ file }) => thumbnail({ src: URL.createObjectURL(file) }));
     const title = batch.length === 1 ? '¿Publicar esta foto?' : '¿Publicar estas ' + batch.length + ' fotos?';
     const note = 'Las fotos se publicarán ahora en la galería.' + (editing ? ' También se añadirán al borrador del carrusel.' : '');
+    const picker = createEventPicker({ admin: true });
+    picker.load();
     try {
-      if (!await ask(title, note, 'Publicar en galería', images)) return;
+      if (!await ask(title, note, 'Publicar en galería', images, false, picker.root)) return;
     } finally {
       images.forEach(image => URL.revokeObjectURL(image.src));
     }
     await run(async active => {
       let count = 0;
+      let event = picker.value();
+      let eventName = event?.name || (event && picker.root.querySelector('select').selectedOptions[0]?.textContent);
       for (const { file, mime, title } of batch) {
-        const transfer = {};
+        const transfer = { event };
         const label = 'Foto ' + (count + 1) + ' de ' + batch.length;
         message(label + ' · Preparando…');
         try {
@@ -427,7 +462,15 @@ export function setupMediaManager(panel) {
           if (!active()) return;
           await uploadContent(blob, title, transfer, percent => { if (active()) message(label + ' · ' + percent + ' %'); });
           if (!active()) return;
-          await account.videoDecision(transfer.id, 'approved');
+          const approved = await account.videoDecision(transfer.id, 'approved', event);
+          if (event?.name && approved.event_id) {
+            // Las siguientes fotos del lote reutilizan el ID confirmado.
+            event = { id: approved.event_id };
+            const catalog = await account.events().catch(() => []);
+            if (!active()) return;
+            eventName = catalog.find(entry => entry.id === event.id)?.name || eventName;
+            events.refresh();
+          }
         } catch (error) {
           if (!active()) return;
           if (count) {
@@ -439,7 +482,7 @@ export function setupMediaManager(panel) {
           return;
         }
         if (!active()) return;
-        const item = galleryPhoto({ id: transfer.id, title });
+        const item = galleryPhoto({ id: transfer.id, title, event_id: event?.id, event_name: eventName });
         library.unshift(item);
         if (editing) draft.push(item.key);
         count++;
@@ -486,13 +529,14 @@ export function setupMediaManager(panel) {
   return {
     setVisible(visible, administrator) {
       if (visible) draftKey = 'anastasi.carousel.draft.' + administrator;
-      if (visible && !busy && (!changed() || !canPublish())) load();
+      if (visible && !busy) load();
       if (!visible && dialog.open) dialog.close('cancel');
     },
     reset() {
       version++;
       try { if (draftKey) sessionStorage.removeItem(draftKey); } catch { /* Sesión cerrada. */ }
       draftKey = undefined;
+      events.reset();
       if (dialog.open) dialog.close('cancel');
       siteUnavailable = false;
       lock(false);

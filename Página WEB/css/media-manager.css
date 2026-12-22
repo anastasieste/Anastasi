@@ -164,3 +164,72 @@
 @media (prefers-reduced-motion: reduce) {
   .media-quiet:not(:disabled):active, .media-choice:not(:disabled):active { scale: 1; }
 }
+
+.media-events {
+  margin-top: 16px;
+  padding-inline: 14px;
+  background: var(--glass-control);
+  border: 1px solid var(--glass-edge);
+  border-radius: 18px;
+}
+.media-events summary {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 54px;
+  font-weight: 630;
+  cursor: pointer;
+  list-style: none;
+}
+.media-events summary::-webkit-details-marker { display: none; }
+.media-events summary span { margin-left: auto; color: var(--muted); font-size: 14px; font-weight: 450; }
+.media-events summary::after, .media-assign::after {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+  transition: transform .25s var(--ease);
+}
+.media-events[open] summary::after { transform: rotate(225deg); }
+.media-events p:empty { display: none; }
+.event-list > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 52px;
+  border-top: 1px solid var(--line);
+}
+.event-list span { font-size: 15px; overflow-wrap: anywhere; }
+.event-list button, .media-assign {
+  padding: 0;
+  min-height: 44px;
+  color: var(--terracotta-light);
+  font-weight: 540;
+  font-size: 14px;
+  background: none;
+  border: 0;
+}
+.event-list button:hover, .media-assign:hover { text-decoration: underline; }
+.event-create { margin: 8px 0 14px; }
+.media-publication:has(.media-assign) strong { padding-bottom: 0; }
+.media-assign {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  text-align: left;
+  overflow-wrap: anywhere;
+  margin: auto 12px 8px;
+  color: var(--text);
+  font-size: 13px;
+}
+.media-assign::after { transform: rotate(-45deg); color: var(--terracotta-light); }
+.media-publication .media-assign + .media-delete { margin-top: 0; }
+.media-dialog .media-field { flex: 0 0 100%; min-width: 0; margin: 0 0 12px; grid-template-columns: minmax(0,1fr); }
+.media-field label { min-width: 0; }
+.media-field select { text-overflow: ellipsis; }
+.media-dialog .media-buttons > button { flex: 1 1 auto; padding-inline: 12px; }

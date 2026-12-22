@@ -48,12 +48,20 @@ async function post(path, payload, options = {}) {
       assert.equal(auth, 'Bearer test-service');
       if (url === rpc + 'portal_content_service') {
         calls.push(data.operation);
+        if (data.operation === 'eligible') return Response.json(true);
         if (data.operation === 'can_review') {
           assert.deepEqual(data.input, { actor });
           return Response.json(admin);
         }
         assert.deepEqual(data, { operation: 'get', input: { id } });
         return Response.json(options.missing ? null : record);
+      }
+      if (url === rpc + 'portal_event_review') {
+        assert.equal(data.operation, 'claim');
+        assert.deepEqual(data.input, { id, actor, decision: payload.decision, ...options.destination });
+        calls.push('claim');
+        return Response.json(options.conflict ? null : options.invalid ? { invalid_event: true }
+          : { ...record, status: payload.decision, event_id: options.destination?.event_id || null });
       }
       if (url === rpc + 'portal_media_settings') {
         assert.deepEqual(data, {});
@@ -201,4 +209,26 @@ for (const entries of [[local], ten, selection]) {
 const conflict = await post('carousel', carousel, { conflict: true });
 assert.equal(conflict.status, 409);
 assert.deepEqual(conflict.writes, ['save']);
-console.log('OK: permisos, papelera de fotos y videos, carpetas, selección y revisiones del carrusel.');
+const decide = 'decide/' + id;
+const upload = { title: 'Subida de prueba', mime_type: 'image/png', bytes: 1024 };
+for (const event of ['texto', {}, [], { name: '   ' }, { name: 'a'.repeat(101) }, { id: 'falso' }, { id, name: 'extra' }]) {
+  await denied(decide, { decision: 'approved', event }, 400);
+  await denied('start', { ...upload, event }, 400);
+}
+const existing = { decision: 'approved', event: { id } };
+const destination = { event_id: id };
+await denied(decide, existing, 403, { admin: false });
+await denied(decide, existing, 409, { destination, conflict: true });
+await denied(decide, existing, 409, { destination, invalid: true });
+for (const [body, expected] of [
+  [existing, destination],
+  [{ decision: 'approved', event: { name: '  OP   Smile at Christmas 4  ' } }, { suggested_event: 'OP Smile at Christmas 4' }],
+  [{ decision: 'approved', event: null }, {}],
+  [{ decision: 'rejected', event: { name: 'Descartado' } }, {}],
+]) {
+  const result = await post(decide, body, { destination: expected });
+  assert.equal(result.status, 200);
+  assert.deepEqual(result.calls, ['identify', 'can_review', 'claim']);
+  assert.deepEqual(result.writes, []);
+}
+console.log('OK · permisos, papelera, carpetas, revisiones del carrusel y decisiones de eventos.');

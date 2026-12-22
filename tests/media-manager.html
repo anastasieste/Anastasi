@@ -55,7 +55,8 @@ window.fetch = async (url, options) => {
       return Response.json({ carousel: [{ id: 'foto-portada', version: '1' }] });
     case '/functions/v1/member-video/photos': return Response.json(active ? { photos, settings } : photos);
     case '/functions/v1/member-video/gallery': return Response.json([]);
-    case '/rest/v1/rpc/portal_media_library': return Response.json(photos);
+    case '/rest/v1/rpc/portal_gallery_events': return Response.json([]);
+    case '/rest/v1/rpc/portal_event_library': return Response.json(photos);
     case '/functions/v1/member-video/carousel': {
       const body = JSON.parse(options.body);
       saves.push(body);

@@ -200,7 +200,7 @@ export const account = {
   async mediaLibrary() {
     const items = new Map();
     for (let offset = 0; ; offset += 100) {
-      const page = await rpc('portal_media_library', { page_offset: offset });
+      const page = await rpc('portal_event_library', { page_offset: offset });
       for (const item of page) items.set(item.id, item);
       if (page.length < 100) return [...items.values()];
     }
@@ -208,14 +208,17 @@ export const account = {
   showGroup: visible => rpc('portal_group_visibility', { visible }),
   saveCarousel: (selection, revision) => memberRequest('/functions/v1/member-video/carousel', { body: { selection, revision } }),
   trashMedia: id => memberRequest('/functions/v1/member-video/trash/' + encodeURIComponent(id), { body: { confirm: true } }),
-  contentQueue: () => rpc('portal_content_queue'),
+  events: () => rpc('portal_gallery_events'),
+  saveEvent: (event_id, event_name, previous_name) => rpc('portal_save_event', { event_id, event_name, previous_name }),
+  assignEvent: (media_id, new_event_id, previous_event_id) => rpc('portal_assign_event', { media_id, new_event_id, previous_event_id }),
+  contentQueue: () => rpc('portal_event_queue'),
   videoEditorAccess: () => memberRequest('/functions/v1/member-video/access', { method: 'POST' }),
   videoOutro: () => memberRequest('/functions/v1/member-video/outro', { binary: true }),
-  videoStart: (title, bytes, cover, mime_type) => memberRequest('/functions/v1/member-video/start', { body: { title, bytes, cover, mime_type } }),
+  videoStart: (title, bytes, cover, mime_type, event) => memberRequest('/functions/v1/member-video/start', { body: { title, bytes, cover, mime_type, event } }),
   videoOffset: id => memberRequest('/functions/v1/member-video/upload/' + id, { method: 'POST' }),
   videoChunk: (id, chunk, offset) => memberRequest('/functions/v1/member-video/upload/' + id, { method: 'PUT', chunk, offset }),
   videoPreview: id => memberRequest('/functions/v1/member-video/preview/' + id, { method: 'POST' }),
-  videoDecision: (id, decision) => memberRequest('/functions/v1/member-video/decide/' + id, { body: { decision } }),
+  videoDecision: (id, decision, event) => memberRequest('/functions/v1/member-video/decide/' + id, { body: { decision, event } }),
 
   async squadCounts() {
     if (!accountsReady) return new Map();

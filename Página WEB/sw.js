@@ -1,11 +1,11 @@
 // Aumentar VERSION cada vez que cambien los archivos de la estructura.
-const VERSION = 'anastasi-v2.1.1';
+const VERSION = 'anastasi-v2.3.0';
 const CACHE = `${VERSION}-${self.registration.scope}`;
 const SHELL = [
-  './', './index.html', './css/styles.css?v=2.0', './css/home.css?v=2.0', './css/carousel.css?v=2.0',
-  './js/app.js?v=2.1', './js/media-library.js?v=2.1', './js/account.js?v=2.1', './js/account.js', './js/account.js?v=1.14', './js/member-menu.js?v=1.14',
+  './', './index.html', './css/styles.css?v=2.0', './css/home.css?v=2.3', './css/carousel.css?v=2.0',
+  './js/app.js?v=2.3', './js/media-library.js?v=2.3', './js/account.js?v=2.3', './js/account.js', './js/account.js?v=1.14', './js/member-menu.js?v=1.14',
   './js/data/account-config.js', './js/data/content.js?v=1.8',
-  './js/site-navigation.js?v=2.0', './js/components/carousel.js?v=2.0', './js/components/collections.js?v=1.14', './js/video-cover.js', './manifest.webmanifest',
+  './js/site-navigation.js?v=2.0', './js/components/carousel.js?v=2.0', './js/components/collections.js?v=2.3', './js/video-cover.js', './manifest.webmanifest',
 ];
 const shellURLs = new Set(SHELL.map(path => new URL(path, self.registration.scope).href));
 self.addEventListener('install', event => {

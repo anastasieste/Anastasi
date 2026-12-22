@@ -1,5 +1,6 @@
-import { account } from './account.js?v=1.14';
-import { reviewOutro, uploadContent } from './content-transfer.js?v=1.14';
+import { account } from './account.js?v=2.3';
+import { reviewOutro, uploadContent } from './content-transfer.js?v=2.3';
+import { createEventPicker } from './event-picker.js?v=2.3';
 import { captureVideoCover } from './video-cover.js';
 
 const maxVideoDuration = 120;
@@ -26,6 +27,8 @@ export function setupContentUpload() {
   const form = dialog.querySelector('form');
   const titleInput = form.elements.title;
   const notice = byId('notice');
+  const eventPicker = createEventPicker();
+  notice.before(eventPicker.root);
   let entries = [];
   let batchTitle = '';
   let busy = false;
@@ -59,6 +62,7 @@ export function setupContentUpload() {
     for (const entry of entries) URL.revokeObjectURL(entry.url);
     entries = [];
     batchTitle = '';
+    eventPicker.reset();
     photos.replaceChildren();
     progress.hidden = true;
     reflectSelection();
@@ -179,10 +183,13 @@ export function setupContentUpload() {
     video.pause();
     controls();
     try {
+      const resuming = entries.some(entry => entry.transfer.id);
+      eventPicker.setLocked(resuming);
+      eventPicker.load();
       notice.hidden = !await account.videoNotice().catch(() => true);
       form.elements.skip_notice.checked = false;
       titleInput.setCustomValidity('');
-      titleInput.readOnly = entries.some(entry => entry.transfer.id);
+      titleInput.readOnly = resuming;
       titleInput.value = batchTitle || (entries.length > 1
         ? 'Fotos de Anástasi'
         : entries[0].file.name.replace(/\.[^.]+$/, '').slice(0, 100));
@@ -207,6 +214,7 @@ export function setupContentUpload() {
     const videoEntry = entries[0].isVideo;
     const queue = [...entries];
     batchTitle = title;
+    const galleryEvent = eventPicker.value();
     let completed = 0;
     busy = true;
     dialog.close();
@@ -235,6 +243,7 @@ export function setupContentUpload() {
         const label = videoEntry ? 'Subiendo video' : `Subiendo foto ${completed + 1} de ${queue.length}`;
         message(label + '…');
         const payload = item.output || item.file.slice(0, item.file.size, item.mime);
+        item.transfer.event = galleryEvent;
         await uploadContent(payload, title, item.transfer, percent => {
           progress.value = (completed * 100 + percent) / queue.length;
           message(`${label}… ${percent} %`);

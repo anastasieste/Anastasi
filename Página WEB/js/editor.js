@@ -1,5 +1,6 @@
-import { account, formMessage } from './account.js?v=1.10';
-import { uploadContent, reviewOutro } from './content-transfer.js?v=1.14';
+import { account, formMessage } from './account.js?v=2.3';
+import { uploadContent, reviewOutro } from './content-transfer.js?v=2.3';
+import { createEventPicker } from './event-picker.js?v=2.3';
 import { captureVideoCover } from './video-cover.js';
 import { defaultAfter, defaultBefore, formatTime, maxSourceDuration, mergedRanges, parseTime, validEvent } from './video-timeline.js';
 
@@ -21,6 +22,8 @@ export function setupEditor(profile) {
   const notice = byId('video-notice');
   const noticeSkip = byId('video-notice-skip');
   const publicationNotice = byId('video-publication-notice');
+  const eventPicker = createEventPicker();
+  publicationNotice.before(eventPicker.root);
   const draftKey = 'anastasi.editor.draft.' + profile.callsign;
   let file, sourceUrl, duration = 0, events = [], selected, busy = false, cached, reviewVideo, submitted = false, submitting = false;
   let montageTitle = '', sendToReview = false;
@@ -141,6 +144,7 @@ export function setupEditor(profile) {
     duration = 0;
     events = [];
     montageTitle = '';
+    eventPicker.reset();
     byId('video-source-name').textContent = 'Duración máxima: 20 minutos';
     edit();
     changed();
@@ -272,6 +276,9 @@ export function setupEditor(profile) {
       const label = send ? 'Enviar a revisión' : 'Exportar MP4';
       byId('video-notice-title').textContent = label;
       byId('video-notice-confirm').textContent = label;
+      eventPicker.root.hidden = !send;
+      eventPicker.setLocked(!send || Boolean(transfer.id));
+      if (send) eventPicker.load();
       publicationNotice.hidden = !send || !await account.videoNotice().catch(() => true);
       noticeSkip.checked = false;
       titleInput.setCustomValidity('');
@@ -293,6 +300,7 @@ export function setupEditor(profile) {
       return;
     }
     if (title !== montageTitle && transfer.id) transfer = { cover: transfer.cover };
+    if (sendToReview) transfer.event = eventPicker.value();
     montageTitle = title;
     saveDraft();
     notice.close();

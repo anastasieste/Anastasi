@@ -1,0 +1,43 @@
+.admin-page .review-identity .review-event-summary {
+  color: var(--terracotta-light);
+  font-weight: 550;
+}
+.video-review-list .form-message:not(:empty) { margin: 0 12px 12px; overflow-wrap: anywhere; }
+
+#video-decision { overflow-wrap: anywhere; }
+#video-decision-description { color: var(--muted); }
+#video-decision .review-event {
+  flex: 0 0 100%;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin: 0 0 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--glass-edge);
+}
+.review-event-origin {
+  color: var(--terracotta-light);
+  font-size: 13px;
+  font-weight: 550;
+}
+.review-event-origin strong {
+  display: block;
+  margin-top: 4px;
+  color: var(--text);
+  font-size: 18px;
+  font-weight: 620;
+  letter-spacing: -.025em;
+}
+.review-event label { min-width: 0; }
+.review-event select { text-overflow: ellipsis; }
+.review-event select:disabled { opacity: 1; }
+#video-decision .video-actions > button {
+  flex: 1;
+  padding-inline: 10px;
+}
+#video-decision [value="cancel"] {
+  background: var(--glass-control);
+  color: var(--text);
+  border-color: var(--glass-edge);
+  box-shadow: var(--glass-highlight);
+}

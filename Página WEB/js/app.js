@@ -1,8 +1,8 @@
 import { carouselSettings, squadCodes } from './data/content.js?v=1.8';
-import { carouselPhotos, galleryPhoto, galleryVideo, groupPhoto, sitePhotos } from './media-library.js?v=2.1';
+import { carouselPhotos, galleryPhoto, galleryVideo, groupPhoto, sitePhotos } from './media-library.js?v=2.3';
 import { CinematicCarousel } from './components/carousel.js?v=2.0';
-import { renderSquads, setupGallery } from './components/collections.js?v=1.14';
-import { account, formMessage, initializeAccountForms, publicSquadAvatar, submitAccountForm, watchMemberSession } from './account.js?v=2.1';
+import { renderSquads, setupGallery } from './components/collections.js?v=2.3';
+import { account, formMessage, initializeAccountForms, publicSquadAvatar, submitAccountForm, watchMemberSession } from './account.js?v=2.3';
 import { setupMemberMenu } from './member-menu.js?v=1.14';
 import { setupSiteNavigation } from './site-navigation.js?v=2.0';
 

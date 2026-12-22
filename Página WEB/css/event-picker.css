@@ -1,0 +1,71 @@
+.account-form.event-picker {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  gap: 8px;
+  border: 0;
+}
+.event-picker-heading, .event-picker-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+  flex-wrap: wrap;
+}
+.event-picker-heading { margin-block: -10px -8px; }
+.event-picker-heading span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 500;
+}
+.event-picker-heading svg { color: var(--terracotta-light); }
+.event-picker button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+  padding: 0 2px;
+  color: var(--terracotta-light);
+  font-size: 14px;
+  font-weight: 550;
+  border: 0;
+  background: transparent;
+  transition: color .2s, scale .28s var(--spring);
+}
+.event-picker button:not(:disabled):hover { color: var(--text); }
+.event-picker button:not(:disabled):active { scale: .96; }
+.event-picker-toggle[aria-expanded=false]::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  background: linear-gradient(currentColor, currentColor) center / 100% 2px no-repeat,
+              linear-gradient(currentColor, currentColor) center / 2px 100% no-repeat;
+}
+.event-picker select { text-overflow: ellipsis; }
+.event-picker input:not([hidden]), .event-picker-hint { animation: rise .24s var(--ease); }
+.event-picker small { font-size: 13px; text-wrap: pretty; }
+.event-picker[hidden], .event-picker [hidden] { display: none; }
+.event-picker-status:has(small:empty) { display: none; }
+
+:is(#content-confirm, #video-notice) .video-actions > button {
+  flex: auto;
+  padding-inline: 12px;
+}
+:is(#content-cancel, #video-notice-cancel) {
+  background: var(--glass-control);
+  border-color: var(--glass-edge);
+  color: var(--text);
+  box-shadow: var(--glass-highlight);
+}
+:is(#content-notice, #video-publication-notice) p {
+  margin-top: 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+:is(#content-notice, #video-publication-notice) .video-notice-checkbox { margin-bottom: 0; }

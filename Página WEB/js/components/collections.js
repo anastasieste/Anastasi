@@ -110,6 +110,7 @@ export function setupGallery(items) {
   const dialog = document.querySelector('#media-dialog');
   const content = dialog.querySelector('.media-content');
   const approvedItems = items.filter(item => item.approved === true);
+  const collapsed = new Set();
   let publishedContent = [];
   let filter = 'all';
   const coverSources = new Map();
@@ -140,7 +141,48 @@ export function setupGallery(items) {
       root.append(empty);
       return;
     }
+    // La identidad de cada álbum se mantiene aunque un administrador lo renombre.
+    const albums = new Map();
+    const general = [];
     for (const item of visible) {
+      if (!item.event_id || !item.event_name) {
+        general.push(item);
+        continue;
+      }
+      if (!albums.has(item.event_id)) albums.set(item.event_id, []);
+      albums.get(item.event_id).push(item);
+    }
+    if (!albums.size) {
+      renderCards(root, general);
+      return;
+    }
+    if (general.length) albums.set(null, general);
+    for (const [id, records] of albums) {
+      const album = node('details', '', 'gallery-album');
+      album.open = !collapsed.has(id);
+      album.addEventListener('toggle', () => {
+        if (album.open) collapsed.delete(id);
+        else collapsed.add(id);
+      });
+      const summary = node('summary');
+      const heading = node('h3', id ? records[0].event_name : 'Galería general');
+      const photos = records.filter(item => item.type === 'photo').length;
+      const videos = records.length - photos;
+      const counts = [];
+      if (photos) counts.push(photos === 1 ? '1 foto' : photos + ' fotos');
+      if (videos) counts.push(videos === 1 ? '1 video' : videos + ' videos');
+      const description = node('span', counts.join(' · '), 'album-count');
+      if (id) description.prepend(node('span', 'Evento · ', 'album-label'));
+      heading.append(description);
+      summary.append(heading);
+      const grid = node('div', '', 'album-grid');
+      renderCards(grid, records);
+      album.append(summary, grid);
+      root.append(album);
+    }
+  }
+  function renderCards(target, records) {
+    for (const item of records) {
       const isVideo = item.type === 'video';
       const card = node('button', '', isVideo ? 'media-card media-card-video' : 'media-card');
       card.type = 'button';
@@ -163,7 +205,7 @@ export function setupGallery(items) {
           } else observer.observe(image);
         } else image.src = item.thumbnail || item.src;
       }
-      if (isVideo) card.append(node('h3', item.title));
+      if (isVideo) card.append(node('span', item.title, 'media-title'));
       card.addEventListener('click', () => {
         content.replaceChildren();
         const media = node(item.type === 'video' ? 'video' : 'img');
@@ -176,10 +218,11 @@ export function setupGallery(items) {
           if (poster) media.poster = poster;
         } else media.alt = item.alt;
         content.append(media);
-        if (isVideo) content.append(node('p', item.title));
+        const caption = [isVideo && item.title, item.event_id && item.event_name].filter(Boolean);
+        if (caption.length) content.append(node('p', caption.join(' · ')));
         dialog.showModal();
       });
-      root.append(card);
+      target.append(card);
     }
   }
   document.querySelectorAll('[data-filter]').forEach(button => button.addEventListener('click', () => {

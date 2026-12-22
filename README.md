@@ -77,6 +77,14 @@ Los códigos oficiales se definen en `squadCodes`. En la web se muestran solo lo
 
 En **Panel Admin → Galería y carrusel → Editar galería** puedes publicar fotos o abrir la subida de videos. Para retirar una publicación, usa **Borrar de Drive**. Revisa la vista previa y confirma **Mover a la papelera**. Al hacerlo, el archivo sale de la galería y de cualquier carrusel o perfil que lo muestre. Recuperar un archivo en Drive no vuelve a publicarlo automáticamente. La foto grupal provisional pertenece al sitio y solo se puede ocultar de la galería.
 
+### Eventos de la galería
+
+En **Subir contenido** y al enviar un montaje desde el **Editor**, elige un evento antes de confirmar. También puedes dejar **Sin evento** o pulsar **Sugerir evento** y escribir un nombre de hasta 100 caracteres. La elección se aplica a todas las fotos del envío.
+
+En **Panel Admin → Contenido para revisión**, abre el envío y pulsa **Aprobar**. Si hay una propuesta, elige **Aceptar propuesta** y ajusta el nombre, escoge un evento existente o selecciona **Galería general** para aprobar solo el contenido. **Rechazar** descarta el envío y su propuesta. Cada archivo se revisa por separado.
+
+En **Panel Admin → Galería y carrusel → Editar galería → Eventos** puedes crear y renombrar eventos. Pulsa **Asignar evento** o el nombre del evento en una publicación para cambiar su grupo. Los cambios de nombre se reflejan en todo el grupo. Un evento aparece en la galería cuando tiene contenido aprobado disponible.
+
 Los envíos de miembros siguen en **Contenido para revisión**. Consulta la [configuración del servidor](supabase/README.md#galería-y-carrusel) antes de activar los nuevos controles.
 
 ## PWA y actualizaciones

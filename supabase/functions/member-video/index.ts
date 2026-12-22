@@ -27,6 +27,7 @@ type Submission = {
   drive_id: string;
   mime_type: string;
   cover?: string | null;
+  event_id?: string | null;
   upload_url: string | null;
   created_at: string;
   status: "uploading" | "pending" | "approved" | "rejected" | "abandoned";
@@ -176,7 +177,7 @@ async function gallery(photos = false) {
     ids.push(...(page.files ?? []).map(file => file.id));
     pageToken = page.nextPageToken;
   } while (pageToken);
-  return json(ids.length ? await database(photos ? "portal_photo_gallery" : "portal_video_gallery", { drive_ids: ids }) : []);
+  return json(ids.length ? await database("portal_gallery_entries", { drive_ids: ids, photos }) : []);
 }
 async function cover(record: Submission) {
   if (!record.cover || !await availableInGallery(record)) throw new RequestError(404, "La carátula no está disponible.");
@@ -188,6 +189,25 @@ function uploadOffset(response: Response) {
   const last = range?.match(/^bytes=0-(\d+)$/)?.[1];
   return last === undefined ? 0 : Number(last) + 1;
 }
+// El cliente puede elegir un evento o proponer un nombre, nunca decidir
+// por su cuenta si una propuesta entra en el catálogo.
+function eventFields(value: unknown) {
+  if (value == null) return {};
+  if (typeof value === "object" && !Array.isArray(value) && Object.keys(value).length === 1) {
+    if ("id" in value && typeof value.id === "string" && uuid.test(value.id)) return { event_id: value.id };
+    if ("name" in value && typeof value.name === "string") {
+      const name = value.name.trim().replace(/\s+/g, " ");
+      if (name && name.length <= 100 && !/[\x00-\x1f\x7f]/.test(name)) return { suggested_event: name };
+    }
+  }
+  throw new RequestError(400, "Elige un evento o escribe un nombre de hasta 100 caracteres.");
+}
+type InvalidEvent = { invalid_event: true };
+function validateEvent<T extends object>(result: T | InvalidEvent | null): T | null {
+  if (result && "invalid_event" in result) throw new RequestError(409, "El evento ya no está disponible. Actualiza la lista.");
+  return result;
+}
+
 async function beginUpload(request: Request, actor: string) {
   await requireMember(actor);
   const body = await request.json();
@@ -205,6 +225,7 @@ async function beginUpload(request: Request, actor: string) {
       (cover.length - "data:image/jpeg;base64,".length) % 4 !== 0)) {
     throw new RequestError(400, "La carátula no es válida.");
   }
+  const event = eventFields(body.event);
   const pending = folders(mime).pending;
   const generated = await drive(driveApi + "/generateIds?count=1&space=drive");
   if (!generated.ok) throw driveError();
@@ -216,9 +237,9 @@ async function beginUpload(request: Request, actor: string) {
   });
   const uploadUrl = response.headers.get("Location");
   if (!response.ok || !uploadUrl || !/^https:\/\/www\.googleapis\.com\/upload\/drive\/v3\/files\?/.test(uploadUrl)) throw driveError();
-  const record = await database<Submission | { limit: true } | null>("portal_content_start", {
-    input: { actor, title, bytes, drive_id: driveId, upload_url: uploadUrl, cover, mime_type: mime },
-  });
+  const record = validateEvent(await database<Submission | { limit: true } | InvalidEvent | null>("portal_event_start", {
+    input: { actor, title, bytes, drive_id: driveId, upload_url: uploadUrl, cover, mime_type: mime, ...event },
+  }));
   if (record && "limit" in record) throw new RequestError(429, "Ya tienes cinco envíos en preparación o revisión.");
   if (!record) throw new RequestError(403, "Se requiere una membresía activa.");
   return json({ id: record.id, chunkSize }, 201);
@@ -348,13 +369,14 @@ async function play(request: Request, record: Submission, ticket: string) {
   return new Response(response.body, { status: response.status, headers });
 }
 async function decide(request: Request, id: string, actor: string) {
-  const { decision } = await request.json();
+  const { decision, event }: { decision?: unknown; event?: unknown } = await request.json() ?? {};
   if (decision !== "approved" && decision !== "rejected") throw new RequestError(400, "Selecciona una decisión válida.");
-  const record = await rpc<Submission | null>("claim", { id, actor, decision });
-  if (!record) {
-    if ((await rpc<Submission | null>("get", { id }))?.status === decision) return json({ status: decision });
-    throw new RequestError(409, "Otra decisión ya está en curso para este envío.");
-  }
+  const choice = decision === "approved" ? eventFields(event) : {};
+  const record = validateEvent(await database<Submission | InvalidEvent | null>("portal_event_review", {
+    operation: "claim", input: { id, actor, decision, ...choice },
+  }));
+  if (!record) throw new RequestError(409, "Este envío ya tiene otra decisión. Revisa la lista actualizada.");
+  if (record.status === decision) return json({ status: decision, event_id: record.event_id });
   const locations = folders(record.mime_type);
   const destination = locations[decision];
   const info = await fileInfo(record.drive_id);
@@ -367,11 +389,15 @@ async function decide(request: Request, id: string, actor: string) {
     });
     if (!response.ok && !(await fileInfo(record.drive_id))?.parents?.includes(destination)) throw driveError();
   }
-  const completed = await rpc<Submission | null>("decide", { id, decision });
-  if (!completed && (await rpc<Submission | null>("get", { id }))?.status !== decision) {
+  const completed = await database<Submission | null>("portal_event_review", {
+    operation: "decide", input: { id, decision },
+  }) ?? await database<Submission | null>("portal_event_review", {
+    operation: "claim", input: { id, actor, decision, ...choice },
+  });
+  if (!completed || completed.status !== decision) {
     throw new RequestError(409, "No se pudo confirmar la decisión. Intenta nuevamente.");
   }
-  return json({ status: decision });
+  return json({ status: decision, event_id: completed.event_id });
 }
 const siteImageTypes = new Set(["image/jpeg", "image/png", "image/webp", "image/avif", "image/gif", "image/bmp"]);
 const sitePhotoKey = /^(about|carousel):([\w-]{10,128})$/;

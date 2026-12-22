@@ -1,6 +1,6 @@
 import { accountConfig } from './data/account-config.js';
 import { galleryItems } from './data/content.js?v=1.8';
-import { videoCover, videoPlayback } from './account.js?v=2.1';
+import { videoCover, videoPlayback } from './account.js?v=2.3';
 
 export const maxSlides = 10;
 export const groupPhoto = {
@@ -23,16 +23,16 @@ export async function sitePhotos() {
   }));
 }
 
-export function galleryPhoto({ id, title }) {
+export function galleryPhoto({ id, title, event_id, event_name }) {
   return {
-    id, key: 'gallery:' + id, type: 'photo', source: 'Galería', title: title || 'Foto de Anástasi',
+    id, event_id, event_name, key: 'gallery:' + id, type: 'photo', source: 'Galería', title: title || 'Foto de Anástasi',
     alt: 'Foto de Anástasi', src: videoPlayback(id),
   };
 }
 
-export function galleryVideo({ id, title, has_cover }) {
+export function galleryVideo({ id, title, has_cover, event_id, event_name }) {
   return {
-    id, key: 'gallery:' + id, type: 'video', source: 'Video', title,
+    id, event_id, event_name, key: 'gallery:' + id, type: 'video', source: 'Video', title,
     src: videoPlayback(id), thumbnail: has_cover ? videoCover(id) : null,
   };
 }

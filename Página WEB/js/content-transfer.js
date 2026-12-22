@@ -1,4 +1,4 @@
-import { account } from './account.js?v=1.14';
+import { account } from './account.js?v=2.3';
 
 const pause = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds));
 
@@ -9,7 +9,7 @@ export async function reviewOutro() {
 }
 
 export async function uploadContent(blob, title, state, onProgress) {
-  if (!state.id) Object.assign(state, await account.videoStart(title, blob.size, state.cover, blob.type));
+  if (!state.id) Object.assign(state, await account.videoStart(title, blob.size, state.cover, blob.type, state.event));
   let result = { received: state.received || 0 };
   let attempts = 0;
   while (!result.submitted) {

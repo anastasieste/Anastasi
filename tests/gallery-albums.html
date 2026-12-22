@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="connect-src 'none'; img-src 'self'; media-src 'none'">
+<title>Validación de álbumes de galería</title>
+<link rel="icon" href="../Página WEB/assets/icons/icon-192.png">
+<style>body{font:16px system-ui;max-width:900px;margin:auto}img{width:8rem;height:auto}</style>
+<h1>Álbumes de galería</h1>
+<p id="summary">Ejecutando…</p>
+<button data-filter="all">Todo</button>
+<button data-filter="photo">Fotografías</button>
+<button data-filter="video">Videos</button>
+<span id="gallery-count"></span>
+<div id="gallery-list"><div class="gallery-empty"><h3>Galería vacía</h3></div></div>
+<dialog id="media-dialog"><button class="dialog-close">Cerrar</button><div class="media-content"></div></dialog>
+<script type="module">
+import { setupGallery } from '../Página WEB/js/components/collections.js';
+import { galleryPhoto, galleryVideo } from '../Página WEB/js/media-library.js';
+
+const find = selector => document.querySelector(selector);
+const count = selector => document.querySelectorAll(selector).length;
+const show = setupGallery([]);
+const event = { event_id: 'a', event_name: 'OP Smile at Christmas 4' };
+const src = '../Página WEB/assets/images/carousel/demo-01.svg';
+const photo = { ...galleryPhoto({ id: '1', ...event }), src };
+const video = { ...galleryVideo({ id: '2', title: 'Partida', ...event }), thumbnail: src };
+const general = { ...galleryPhoto({ id: '3' }), src };
+let passes = 0;
+function check(value, detail) {
+  if (!value) throw new Error(detail);
+  passes++;
+}
+try {
+  show([photo, general, video]);
+  check(count('.gallery-album') === 2 && count('.gallery-album:first-child .media-card') === 2, 'Foto y video del mismo evento');
+  check(find('.gallery-album:last-child h3').textContent.includes('Galería general'), 'Contenido sin evento');
+  check(find('#gallery-count').textContent === '3 publicaciones', 'Recuento de publicaciones');
+  find('[data-filter=video]').click();
+  check(count('.gallery-album') === 1 && count('.media-card-video') === 1, 'Ocultar álbumes sin videos');
+  find('[data-filter=photo]').click();
+  check(count('.gallery-album') === 2 && !find('.media-card-video'), 'Filtrar fotografías');
+  find('.media-card').click();
+  check(find('#media-dialog').open && find('.media-content p').textContent === event.event_name, 'Nombre en el visor');
+  find('.dialog-close').click();
+  find('.gallery-album summary').click();
+  await new Promise(resolve => find('.gallery-album').addEventListener('toggle', resolve, { once: true }));
+  show([{ ...photo, event_name: '<b>Nuevo nombre</b>' }, general]);
+  check(!find('.gallery-album').open && !find('summary b') && find('summary').textContent.includes('<b>'), 'Renombrar sin cambiar identidad ni interpretar HTML');
+  show([general]);
+  check(!find('.gallery-album') && find('#gallery-list > .media-card'), 'Galería sin eventos');
+  show([]);
+  check(find('.gallery-empty') && !count('.media-card'), 'Galería vacía');
+  find('#summary').textContent = passes + ' comprobaciones correctas · 0 errores';
+} catch (error) {
+  find('#summary').textContent = error.message;
+  throw error;
+}
+</script>
+</html>

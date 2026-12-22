@@ -77,3 +77,11 @@ Si Pages se publica primero, el panel muestra la galería, el orden actual de la
 4. Ejecuta `tests/gallery-management.sql` en una base de prueba migrada y `node tests/media-edge.mjs` con Node 24. La prueba SQL revierte sus registros. La prueba de la función simula las llamadas de red.
 
 El servidor valida la sesión, el rol, el estado aprobado y los metadatos de Drive antes de mover el archivo a la papelera. Tras confirmarlo registra la fecha y el administrador, retira la publicación y actualiza el carrusel en una transacción. Si Drive completó la operación y falla el registro en Supabase, reintentar desde Editar galería permite finalizarlo sin repetir el movimiento. El trabajo de limpieza de rechazos no elimina estos archivos de la papelera.
+
+## Eventos de la galería
+
+1. Después de configurar la galería, aplica las migraciones pendientes en orden. `20261222133552_gallery_events.sql` crea el catálogo privado con **OP Smile at Christmas 4**. `20261222140000_media_event_workflow.sql` incorpora los destinos a las publicaciones y define las operaciones de consulta y revisión. Comprueba el historial de migraciones antes de aplicar cada una.
+2. Actualiza `member-video` después de la segunda migración y antes de publicar el cliente. Conserva la configuración de Drive. Los eventos agrupan los archivos mediante su identificador en la base de datos. Renombrarlos no mueve archivos en Drive.
+3. Ejecuta `tests/gallery-events.sql` en una base de prueba con las migraciones aplicadas y `node tests/media-edge.mjs` con Node 24. En un servidor local del repositorio, abre `tests/gallery-albums.html` y `tests/media-manager.html` para verificar los filtros y controles.
+
+El catálogo completo está reservado a miembros activos. Las sugerencias solo aparecen en la cola privada. Al aprobar, el servidor reserva la decisión y su destino juntos, comprueba el movimiento en Drive y solo entonces publica el contenido y crea el evento si hace falta. Las propuestas aceptadas con un mismo nombre normalizado reutilizan un único evento.

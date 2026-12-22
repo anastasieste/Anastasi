@@ -1,4 +1,4 @@
-import { account, accountsReady, formMessage, initializeAccountForms, submitAccountForm, validPassword, videoPlayback, watchMemberSession } from './account.js?v=1.14';
+import { account, accountsReady, formMessage, initializeAccountForms, submitAccountForm, validPassword, videoPlayback, watchMemberSession } from './account.js?v=2.3';
 import { setupMemberMenu } from './member-menu.js?v=1.14';
 import { setupSiteNavigation } from './site-navigation.js?v=2.0';
 import { galleryItems } from './data/content.js?v=1.2';
@@ -361,9 +361,9 @@ async function start() {
         status.textContent = 'El Editor requiere una membresía activa.';
         return;
       }
-      (await import('./editor.js?v=1.14')).setupEditor(profile);
+      (await import('./editor.js?v=2.3')).setupEditor(profile);
     }
-    if (page === 'upload') (await import('./content-upload.js?v=1.16')).setupContentUpload();
+    if (page === 'upload') (await import('./content-upload.js?v=2.3')).setupContentUpload();
     if (page === 'profile') {
       if (id === null) await renderOwnProfile();
       else await renderDirectoryProfile(id);
