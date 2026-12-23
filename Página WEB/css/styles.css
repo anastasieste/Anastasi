@@ -406,7 +406,7 @@ html:has(body[data-member-page="profile"]) { scrollbar-gutter: stable; }
 
 .profile-visibility {
   display: grid;
-  gap: 4px;
+  gap: 0;
   min-width: 0;
   margin: 0;
   padding: 8px 0 0;
@@ -414,7 +414,11 @@ html:has(body[data-member-page="profile"]) { scrollbar-gutter: stable; }
 }
 
 .profile-visibility legend { padding: 0; }
-#own-profile .privacy-form label { min-height: 44px; }
+#own-profile #privacy-form { border-top: 1px solid var(--line); padding-top: 22px; }
+#own-profile .privacy-form label { min-height: 50px; padding-block: 8px; line-height: 1.4; font-size: 15px; }
+.profile-visibility label + label { border-top: 1px solid #ffffff12; }
+#own-profile :is(#event-delete-notice, #video-privacy-form) { gap: 6px; }
+#own-profile .privacy-form small { font-size: 13px; }
 #own-profile .privacy-form input[type="checkbox"] { flex: none; padding: 0; }
 
 @media (max-width: 760px) {

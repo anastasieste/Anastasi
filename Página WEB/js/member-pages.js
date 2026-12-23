@@ -1,4 +1,4 @@
-import { account, accountsReady, formMessage, initializeAccountForms, submitAccountForm, validPassword, videoPlayback, watchMemberSession } from './account.js?v=2.4';
+import { account, accountsReady, formMessage, initializeAccountForms, submitAccountForm, validPassword, videoPlayback, watchMemberSession } from './account.js?v=2.5';
 import { setupMemberMenu } from './member-menu.js?v=1.14';
 import { setupSiteNavigation } from './site-navigation.js?v=2.0';
 import { galleryItems } from './data/content.js?v=1.2';
@@ -152,25 +152,25 @@ function bindForm(form, pending, action) {
   });
 }
 
-function setupEventDeleteNotice() {
-  const section = document.querySelector('#event-delete-notice');
+function setupNotice(section, preference, disabledMessage) {
+  const panel = section.closest('[data-section]');
   const toggle = section.querySelector('input');
   section.hidden = false;
   let saving = false;
   let version = 0;
 
   async function refresh() {
-    if (saving || location.hash !== '#privacidad' || document.hidden) return;
+    if (saving || panel.hidden || document.hidden) return;
     const current = ++version;
     toggle.disabled = true;
     try {
-      const value = await account.eventDeleteNotice();
+      const value = await preference();
       if (current !== version) return;
       toggle.checked = value !== false;
       toggle.disabled = false;
       formMessage(section, '');
     } catch {
-      if (current === version) formMessage(section, 'Vuelve a abrir Privacidad para cargar esta preferencia.', true);
+      if (current === version) formMessage(section, 'Vuelve a abrir esta sección para cargar la preferencia.', true);
     }
   }
 
@@ -178,8 +178,8 @@ function setupEventDeleteNotice() {
     saving = toggle.disabled = true;
     formMessage(section, 'Guardando…');
     try {
-      toggle.checked = await account.eventDeleteNotice(toggle.checked);
-      formMessage(section, toggle.checked ? 'Confirmación activada.' : 'Los eventos se eliminarán sin pedir confirmación.');
+      toggle.checked = await preference(toggle.checked);
+      formMessage(section, toggle.checked ? 'Aviso activado.' : disabledMessage);
     } catch (error) {
       toggle.checked = !toggle.checked;
       formMessage(section, error.message, true);
@@ -255,16 +255,21 @@ async function renderOwnProfile() {
   });
 
   const email = document.querySelector('#email-form');
-  email.elements.email.value = self.email;
   bindForm(email, 'Solicitando el cambio…', async data => {
     const address = data.email.trim();
     if (address.toLowerCase() === self.email.toLowerCase()) {
       formMessage(email, 'Esta dirección ya está asociada a tu cuenta.');
       return;
     }
-    await account.changeEmail(address);
-    email.elements.email.value = self.email;
-    formMessage(email, 'Solicitud enviada. Confirma los enlaces que recibas en las direcciones de correo.');
+    const field = email.elements.email;
+    field.readOnly = true;
+    try {
+      await account.changeEmail(address);
+      email.reset();
+      formMessage(email, 'Revisa tu correo actual para autorizar el cambio. Después, confirma el enlace en tu nuevo correo.');
+    } finally {
+      field.readOnly = false;
+    }
   });
 
   const password = document.querySelector('#password-form');
@@ -289,16 +294,6 @@ async function renderOwnProfile() {
     await account.updatePrivacy(...fields.map(field => privacy.elements[field].checked));
     loadedSquad = false;
     formMessage(privacy, 'Preferencias guardadas.');
-  });
-  if (administrator) setupEventDeleteNotice();
-  const videoPrivacy = document.querySelector('#video-privacy-form');
-  account.videoNotice().then(value => {
-    videoPrivacy.elements.show_notice.checked = value;
-    videoPrivacy.hidden = false;
-  }).catch(() => {});
-  bindForm(videoPrivacy, 'Guardando…', async () => {
-    await account.videoNotice(videoPrivacy.elements.show_notice.checked);
-    formMessage(videoPrivacy, 'Preferencia guardada.');
   });
   activity(document.querySelector('#member-activity'), self.id, true);
 
@@ -331,6 +326,11 @@ async function renderOwnProfile() {
   }
   window.addEventListener('hashchange', selectSection);
   selectSection();
+  setupNotice(document.querySelector('#video-privacy-form'), account.videoNotice, 'Aviso de revisión desactivado.');
+  if (administrator) {
+    setupNotice(document.querySelector('#event-delete-notice'), account.eventDeleteNotice,
+      'Los eventos se eliminarán sin pedir confirmación.');
+  }
 }
 
 async function renderDirectoryProfile(id) {

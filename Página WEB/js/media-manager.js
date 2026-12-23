@@ -1,5 +1,5 @@
 import { createEventPicker } from './event-picker.js?v=2.3';
-import { setupGalleryEvents } from './gallery-events.js?v=2.4';
+import { setupGalleryEvents } from './gallery-events.js?v=2.5';
 import { account } from './account.js?v=2.4';
 import { uploadContent } from './content-transfer.js?v=2.3';
 import { carouselPhotos, galleryPhoto, galleryVideo, groupPhoto, maxSlides, sitePhotos } from './media-library.js?v=2.3';
@@ -33,6 +33,43 @@ function thumbnail(item) {
 function announceUpdate() {
   try { localStorage.setItem('anastasi.media.updated', String(Date.now())); }
   catch { /* Otra pestaña podrá consultar la selección al recargar. */ }
+}
+
+// El teclado puede reducir o desplazar solo el área visible, sin cambiar el
+// alto que usa el navegador para centrar el <dialog> nativo.
+function fitEventDialog(dialog, input) {
+  const viewport = window.visualViewport || window;
+  let frame;
+  function position() {
+    frame = 0;
+    const height = viewport.height || window.innerHeight;
+    const offset = (viewport.offsetTop || 0) + (height - document.documentElement.clientHeight) / 2;
+    dialog.style.setProperty('--visible-height', height + 'px');
+    dialog.style.setProperty('--center-shift', offset + 'px');
+    dialog.classList.toggle('media-compact', height < 335);
+    if (input !== document.activeElement || dialog.scrollHeight <= dialog.clientHeight) return;
+    const top = input.getBoundingClientRect().top - dialog.getBoundingClientRect().top;
+    if (top < 8 || top + input.offsetHeight > dialog.clientHeight - 8) {
+      dialog.scrollTop += top - (dialog.clientHeight - input.offsetHeight) / 2;
+    }
+  }
+  function schedule() {
+    if (!frame) frame = requestAnimationFrame(position);
+  }
+  dialog.classList.add('media-typing');
+  position();
+  viewport.addEventListener('resize', schedule);
+  viewport.addEventListener('scroll', schedule);
+  input.addEventListener('focus', schedule);
+  dialog.addEventListener('close', () => {
+    cancelAnimationFrame(frame);
+    viewport.removeEventListener('resize', schedule);
+    viewport.removeEventListener('scroll', schedule);
+    input.removeEventListener('focus', schedule);
+    dialog.classList.remove('media-typing', 'media-compact');
+    dialog.style.removeProperty('--visible-height');
+    dialog.style.removeProperty('--center-shift');
+  }, { once: true });
 }
 
 export function setupMediaManager(panel) {
@@ -207,6 +244,8 @@ export function setupMediaManager(panel) {
     preview.replaceChildren(...contents);
     dialog.returnValue = '';
     dialog.showModal();
+    const textInput = control?.querySelector('input:is([type=text], :not([type]))');
+    if (textInput) fitEventDialog(dialog, textInput);
     if (control && !destructive) control.querySelector('input:enabled, select:enabled')?.focus({ preventScroll: true });
     return new Promise(resolve => dialog.addEventListener('close', () => {
       field.replaceChildren();
@@ -258,6 +297,11 @@ export function setupMediaManager(panel) {
     }
   }
 
+  const moveArrow = `<svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none"
+    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M4 12h16m-7-7 7 7-7 7"/>
+  </svg>`;
+
   function move(index, step) {
     const next = index + step;
     if (next < 0 || next >= draft.length) return;
@@ -292,8 +336,9 @@ export function setupMediaManager(panel) {
       const preview = item.pending ? element('div', item.title, 'media-pending') : picture(item, strip);
       li.append(preview, element('span', String(index + 1)));
       const description = (index + 1) + ', ' + item.title;
-      const left = button('←', '', () => move(index, -1), 'Adelantar foto ' + description);
-      const right = button('→', '', () => move(index, 1), 'Atrasar foto ' + description);
+      const left = button('', 'media-left', () => move(index, -1), 'Adelantar foto ' + description);
+      const right = button('', 'media-right', () => move(index, 1), 'Atrasar foto ' + description);
+      left.innerHTML = right.innerHTML = moveArrow;
       const remove = button('×', '', () => {
         toggle(key);
         (slides.children[Math.min(index, draft.length - 1)]?.lastElementChild || grid.querySelector('button'))?.focus();

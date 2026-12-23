@@ -7,6 +7,7 @@ password_requirements = "lower_upper_letters_digits_symbols"
 
 [auth.email]
 enable_confirmations = true
+double_confirm_changes = true
 
 [functions.callsign-login]
 verify_jwt = false

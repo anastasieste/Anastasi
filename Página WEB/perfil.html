@@ -7,8 +7,8 @@
   <meta name="referrer" content="no-referrer">
   <title>Mi Perfil · Anástasi</title>
   <link rel="icon" href="assets/images/branding/Chango2.png" type="image/png">
-  <link rel="stylesheet" href="css/styles.css?v=2.0">
-  <script type="module" src="js/member-pages.js?v=2.4"></script>
+  <link rel="stylesheet" href="css/styles.css?v=2.5">
+  <script type="module" src="js/member-pages.js?v=2.5"></script>
 </head>
 <body data-member-page="profile">
   <a class="skip-link" href="#contenido">Saltar al contenido</a>
@@ -58,19 +58,26 @@
               <button type="submit" class="account-submit" disabled>Guardar perfil</button>
               <p class="form-message" role="status"></p>
             </form>
-            <form id="email-form" class="account-form" method="post">
-              <label>Correo electrónico
-                <input name="email" type="email" autocomplete="email" maxlength="254" required>
-                <small>Para cambiarlo, confirma los enlaces que recibas por correo.</small>
-              </label>
-              <button type="submit" class="account-submit" disabled>Solicitar cambio de correo</button>
+            <div id="video-privacy-form" class="account-form privacy-form" hidden>
+              <h3>Publicaciones</h3>
+              <label><input type="checkbox" name="show_notice" checked disabled>
+                Avisar antes de enviar a revisión</label>
               <p class="form-message" role="status"></p>
-            </form>
+            </div>
           </section>
           <section id="seguridad" class="member-panel" data-section aria-labelledby="security-title" hidden>
             <h2 id="security-title">Seguridad</h2>
             <dl class="profile-facts"><div><dt>Correo de la cuenta</dt><dd data-self="email"></dd></div></dl>
+            <form id="email-form" class="account-form" method="post">
+              <label>Nuevo correo electrónico
+                <input name="email" type="email" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="254" required>
+                <small>Autoriza el cambio en tu correo actual. Luego te enviaremos un enlace al nuevo para confirmarlo.</small>
+              </label>
+              <button type="submit" class="account-submit" disabled>Enviar enlace</button>
+              <p class="form-message" role="status"></p>
+            </form>
             <form id="password-form" class="account-form" method="post">
+              <h3>Contraseña</h3>
               <label>Nueva contraseña
                 <input name="password" type="password" autocomplete="new-password" minlength="9" maxlength="72" required>
                 <small>Al menos 9 caracteres, una mayúscula, una minúscula, un número y un símbolo.</small>
@@ -87,24 +94,21 @@
             <p>Tu callsign aparece en Escuadrones. Tu correo se mantiene privado.</p>
             <form id="privacy-form" class="account-form privacy-form" method="post">
               <fieldset class="profile-visibility">
-                <legend>Visibilidad del perfil</legend>
+                <legend>Visibilidad de mi perfil</legend>
                 <label><input type="checkbox" name="show_avatar"> Mostrar mi avatar</label>
                 <label><input type="checkbox" name="show_biography"> Mostrar mi biografía</label>
                 <label><input type="checkbox" name="show_full_name"> Mostrar mi nombre real</label>
                 <label><input type="checkbox" name="show_details"> Mostrar mi información adicional</label>
-                <label><input type="checkbox" name="show_activity"> Mostrar mi actividad publicada en mi perfil</label>
+                <label><input type="checkbox" name="show_activity"> Mostrar mi actividad publicada</label>
               </fieldset>
               <button type="submit" class="account-submit" disabled>Guardar privacidad</button>
               <p class="form-message" role="status"></p>
             </form>
-            <form id="video-privacy-form" class="account-form privacy-form" hidden>
-              <label><input type="checkbox" name="show_notice"> Mostrar el aviso antes de enviar contenido a revisión</label>
-              <button type="submit" class="account-submit">Guardar aviso de publicación</button>
-              <p class="form-message" role="status"></p>
-            </form>
             <div id="event-delete-notice" class="account-form privacy-form" hidden>
+              <h3>Opciones de administrador</h3>
               <label><input type="checkbox" name="show_event_delete_notice" checked disabled>
-                Pedir confirmación antes de eliminar un evento</label>
+                Confirmar al eliminar eventos</label>
+              <small>Solo afecta a tu cuenta.</small>
               <p class="form-message" role="status"></p>
             </div>
           </section>

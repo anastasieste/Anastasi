@@ -166,6 +166,7 @@ export const account = {
   updatePassword: (token, password) => request('/auth/v1/user', { token, method: 'PUT', body: { password } }),
 
   changePassword: password => memberRequest('/auth/v1/user', { method: 'PUT', body: { password } }),
+  authorizeEmail: ticket => request('/functions/v1/member-mail/authorize', { body: { ticket } }),
   changeEmail: email => memberRequest('/auth/v1/user', { method: 'PUT', body: { email } }),
   ownProfile: async () => (await rpc('portal_own_profile'))[0],
   updateProfile: (member_name, bio, details) => rpc('portal_update_profile', { member_name, bio, details }),

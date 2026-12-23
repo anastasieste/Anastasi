@@ -83,11 +83,17 @@ En **Subir contenido** y al enviar un montaje desde el **Editor**, elige un even
 
 En **Panel Admin → Contenido para revisión**, abre el envío y pulsa **Aprobar**. Si hay una propuesta, elige **Aceptar propuesta** y ajusta el nombre, escoge un evento existente o selecciona **Galería general** para aprobar solo el contenido. **Rechazar** descarta el envío y su propuesta. Cada archivo se revisa por separado.
 
-En **Panel Admin → Galería y carrusel → Editar galería → Eventos** puedes crear eventos y editar su nombre con la libreta y el lápiz. Pulsa **Asignar evento** o el nombre del evento en una publicación para cambiar su grupo. Los cambios de nombre se reflejan en todo el grupo. Un evento aparece en la galería cuando tiene contenido aprobado disponible.
+En **Panel Admin → Galería y carrusel → Editar galería → Eventos** puedes crear eventos y editar su nombre con el lápiz. Pulsa **Asignar evento** o el nombre del evento en una publicación para cambiar su grupo. Los cambios de nombre se reflejan en todo el grupo. Un evento aparece en la galería cuando tiene contenido aprobado disponible.
 
 El zafacón elimina el evento y conserva las fotos y los videos en la galería general. Los archivos de Drive y el orden del carrusel se mantienen. Si marcas **No volver a mostrar este aviso** al confirmar, puedes reactivarlo en **Mi perfil → Privacidad**. Cada administrador tiene su propia preferencia.
 
 Los envíos de miembros siguen en **Contenido para revisión**. Consulta la [configuración del servidor](supabase/README.md#galería-y-carrusel) antes de activar los nuevos controles.
+
+### Preferencias de Mi perfil
+
+En **General → Publicaciones** puedes activar o desactivar el aviso antes de enviar contenido a revisión. En **Privacidad** puedes configurar la visibilidad de tu perfil. Los administradores también pueden ajustar su propia confirmación al eliminar eventos. Los dos avisos se guardan al cambiar el interruptor.
+
+En **Seguridad** puedes cambiar la contraseña o introducir un correo nuevo. Autoriza primero el cambio desde tu dirección actual y confirma después el enlace que Anástasi envía al correo nuevo.
 
 ## PWA y actualizaciones
 

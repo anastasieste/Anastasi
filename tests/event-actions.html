@@ -4,16 +4,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="connect-src 'none'; img-src data:; media-src 'none'">
 <title>Validación de las acciones de eventos</title>
+<link rel="stylesheet" href="../Página WEB/css/styles.css">
+<link rel="stylesheet" href="../Página WEB/css/editor.css">
+<link rel="stylesheet" href="../Página WEB/css/admin.css">
+<link rel="stylesheet" href="../Página WEB/css/media-manager.css">
 <style>
-  body { font: 16px system-ui; max-width: 900px; margin: 30px auto; }
+  body { max-width: 900px; margin: 30px auto; }
   #fixture { height: 240px; overflow: auto; }
-  .pass { color: #17662d; }
-  .fail { color: #ac1020; }
+  .pass { color: #8ad99d; }
+  .fail { color: #ff9689; }
 </style>
+<body class="admin-page">
 <h1>Edición y eliminación de eventos</h1>
 <p id="summary">Ejecutando…</p>
 <ol id="results"></ol>
-<section id="fixture"></section>
+<section id="fixture" class="member-panel"></section>
 <script type="module">
 import { setupMediaManager } from '../Página WEB/js/media-manager.js';
 
@@ -81,6 +86,9 @@ const find = selector => panel.querySelector(selector);
 const rows = () => [...panel.querySelectorAll('.event-list > div')];
 const row = name => rows().find(item => item.textContent.includes(name));
 const assignments = () => [...panel.querySelectorAll('.media-assign')].map(button => button.textContent).join('|');
+// El teclado cambia el área visible sin redimensionar la página de prueba.
+const viewport = Object.assign(new EventTarget(), { height: innerHeight, offsetTop: 0 });
+Object.defineProperty(window, 'visualViewport', { value: viewport });
 const manager = setupMediaManager(panel);
 const dialog = find('.media-dialog');
 const skip = () => find('.media-dialog input[type=checkbox]');
@@ -113,6 +121,25 @@ async function respond(button) {
   await closed;
   await waitFor(() => !find('.media-work').inert, 'El editor sigue ocupado');
 }
+async function moveViewport(height, offsetTop = 0) {
+  const type = height === viewport.height ? 'scroll' : 'resize';
+  Object.assign(viewport, { height, offsetTop });
+  viewport.dispatchEvent(new Event(type));
+  await new Promise(requestAnimationFrame);
+  await Promise.allSettled(dialog.getAnimations().map(animation => animation.finished));
+}
+function centered(element, center = viewport.offsetTop + viewport.height / 2) {
+  const rect = element.getBoundingClientRect();
+  return Math.abs(rect.top + rect.height / 2 - center) < 2;
+}
+function visible(element) {
+  const rect = element.getBoundingClientRect();
+  return rect.height > 0 && rect.top >= viewport.offsetTop && rect.bottom <= viewport.offsetTop + viewport.height;
+}
+function hasDefaultPosition() {
+  return !dialog.matches('.media-typing, .media-compact') &&
+    !dialog.style.getPropertyValue('--visible-height') && !dialog.style.getPropertyValue('--center-shift');
+}
 
 try {
   manager.setVisible(true, 'prueba');
@@ -129,13 +156,36 @@ try {
   row('Salida').querySelector('.event-edit').click();
   const input = find('.media-dialog input[type=text]');
   check(dialog.open && input.value === 'Salida' && !skip(), 'Editar abre el nombre actual sin opciones de eliminación');
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const style = getComputedStyle(dialog);
+  check(reducedMotion ? style.animationName === 'none' && style.transitionDuration === '0s'
+    : style.transitionProperty === 'translate' && parseFloat(style.transitionDuration) > 0,
+    reducedMotion ? 'Movimiento reducido evita la animación y la transición' : 'El diálogo suaviza el desplazamiento');
+  await new Promise(requestAnimationFrame);
+  const available = Math.min(400, Math.floor(innerHeight * .65));
+  await moveViewport(available);
+  check(centered(dialog) && visible(dialog) && visible(input) && document.activeElement === input,
+    'Al abrir el teclado, el diálogo se centra en el espacio disponible y el nombre conserva el foco');
+  await moveViewport(available, 42);
+  check(centered(dialog) && visible(input), 'El diálogo sigue el desplazamiento del área visible aunque el alto no cambie');
+  await moveViewport(128, 42);
+  check(centered(dialog) && centered(input) && visible(input) && dialog.scrollTop > 0,
+    'Si no cabe el formulario, el desplazamiento interior centra el campo de texto sobre el teclado');
   input.value = 'Salida nocturna';
   input.dispatchEvent(new Event('input'));
   await respond(confirm);
   await waitFor(() => row('Salida nocturna'), 'No se actualizó el nombre');
   check(assignments() === 'Salida nocturna|Salida nocturna|Torneo', 'Renombrar actualiza la foto y el video del evento');
+  // Los tres eventos volverían a posicionar el diálogo si quedasen escuchas activas.
+  input.dispatchEvent(new Event('focus'));
+  viewport.dispatchEvent(new Event('scroll'));
+  await moveViewport(innerHeight);
+  check(hasDefaultPosition(), 'Al cerrar, el diálogo deja de reaccionar a focus, scroll y resize');
 
   await requestDelete('Salida nocturna');
+  await moveViewport(245, 32);
+  check(hasDefaultPosition() && centered(dialog, document.documentElement.clientHeight / 2),
+    'El aviso de eliminación mantiene su posición normal ante cambios del teclado');
   check(dialog.textContent.includes('Salida nocturna') && cancel.textContent === 'No' && confirm.textContent === 'Sí, eliminar'
     && skip().labels[0].textContent.includes('No volver a mostrar') && !skip().checked,
     'La confirmación identifica el evento, permite elegir Sí o No y empieza sin marcar');
@@ -190,4 +240,5 @@ try {
   document.querySelector('#summary').textContent = `${passes} comprobaciones correctas · ${failures} errores`;
 }
 </script>
+</body>
 </html>

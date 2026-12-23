@@ -1,4 +1,4 @@
-import { account, accountsReady, formMessage, initializeAccountForms, submitAccountForm, validPassword } from './account.js?v=2.0.1';
+import { account, accountsReady, formMessage, initializeAccountForms, submitAccountForm, validPassword } from './account.js?v=2.5';
 import { squadCodes } from './data/content.js?v=1.2';
 
 initializeAccountForms();
@@ -114,22 +114,61 @@ if (reset) {
 
 const emailChange = document.querySelector('#email-change-confirmation');
 if (emailChange) {
+  // Algunos clientes de correo reutilizan la pestaña y solo cambian el fragmento.
+  window.addEventListener('hashchange', () => {
+    if (/^#(autorizar|cambio)=/.test(location.hash)) location.reload();
+  });
+  let ticket = fragment.get('autorizar');
   const token = fragment.get('cambio');
   const submit = emailChange.querySelector('button[type="submit"]');
-  if (!token) {
+  const intro = document.querySelector('.account-intro');
+  const title = document.querySelector('h1');
+
+  if (ticket) {
+    title.textContent = 'Autoriza el cambio de correo';
+    intro.textContent = 'Si solicitaste este cambio, autoriza el envío del enlace a tu nuevo correo.';
+    submit.textContent = 'Autorizar y enviar enlace';
+  } else if (!token) {
     submit.disabled = true;
     formMessage(emailChange, 'Abre el enlace que recibiste por correo.', true);
   }
+
   emailChange.addEventListener('submit', event => {
     event.preventDefault();
-    if (!token || submit.hidden) return;
-    submitAccountForm(emailChange, 'Confirmando el cambio…', async () => {
-      const result = await account.verify('email_change', token);
+    if ((!ticket && !token) || submit.hidden) return;
+    submitAccountForm(emailChange, ticket ? 'Enviando enlace…' : 'Confirmando el cambio…', async () => {
+      let result;
+      try {
+        result = ticket ? await account.authorizeEmail(ticket) : await account.verify('email_change', token);
+      } catch (error) {
+        if ([400, 403, 409, 422].includes(error.status)) {
+          throw new Error('El enlace ya no es válido. Si el cambio sigue pendiente, vuelve a solicitarlo en Mi perfil → Seguridad.');
+        }
+        throw error;
+      }
+      if (ticket && result.sent !== true && !result.retry) {
+        throw new Error('No pudimos comprobar el envío. Revisa tu correo nuevo antes de volver a intentarlo.');
+      }
       history.replaceState(null, '', location.pathname);
+      intro.hidden = true;
+      if (ticket && !result.sent && result.retry) {
+        ticket = result.retry;
+        title.textContent = 'Cambio autorizado';
+        submit.textContent = 'Reintentar envío';
+        formMessage(emailChange, 'No pudimos enviar el segundo enlace. Vuelve a intentarlo desde aquí.', true);
+        return;
+      }
       submit.hidden = true;
-      formMessage(emailChange, result.access_token
-        ? 'Tu correo se actualizó. Puedes consultarlo en Mi Perfil.'
-        : 'Confirmación registrada. Si queda otro enlace por confirmar, ábrelo desde el otro buzón.');
+      if (ticket) {
+        title.textContent = 'Revisa tu nuevo correo';
+        formMessage(emailChange, 'Te enviamos el segundo enlace. Ábrelo para confirmar tu nueva dirección.');
+      } else if (result.access_token) {
+        title.textContent = 'Correo actualizado';
+        formMessage(emailChange, 'Ya puedes iniciar sesión con tu nueva dirección.');
+      } else {
+        // Los enlaces enviados antes de activar el nuevo flujo pueden llegar en otro orden.
+        formMessage(emailChange, 'Confirmación registrada. Abre el enlace del otro buzón para completar el cambio.');
+      }
     });
   });
 }
