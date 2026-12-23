@@ -163,8 +163,6 @@ dialog::backdrop { background: #060607b5; }
   border-radius: 13px;
 }
 
-.account-form input:focus, .account-form select:focus { border-color: var(--terracotta-light); }
-
 @media (forced-colors: active) {
   .members-link:focus-visible, .menu-toggle:focus-visible,
   .portal-dialog .account-form input:focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
@@ -325,7 +323,6 @@ dialog::backdrop { background: #060607b5; }
   font: inherit;
   resize: vertical;
 }
-.account-form textarea:focus { border-color: var(--terracotta-light); }
 .privacy-form label { display: flex; align-items: center; gap: 10px; min-height: 30px; }
 .privacy-form input[type="checkbox"] { width: 18px; min-height: 18px; height: 18px; accent-color: var(--terracotta); }
 
@@ -416,9 +413,9 @@ html:has(body[data-member-page="profile"]) { scrollbar-gutter: stable; }
 .profile-visibility legend { padding: 0; }
 #own-profile #privacy-form { border-top: 1px solid var(--line); padding-top: 22px; }
 #own-profile .privacy-form label { min-height: 50px; padding-block: 8px; line-height: 1.4; font-size: 15px; }
-.profile-visibility label + label { border-top: 1px solid #ffffff12; }
-#own-profile :is(#event-delete-notice, #video-privacy-form) { gap: 6px; }
-#own-profile .privacy-form small { font-size: 13px; }
+.profile-visibility label + label, #avisos > div + div { border-top: 1px solid #ffffff12; }
+#own-profile #avisos { gap: 0; }
+#avisos h3, #avisos .form-message:not(:empty) { margin-bottom: 8px; }
 #own-profile .privacy-form input[type="checkbox"] { flex: none; padding: 0; }
 
 @media (max-width: 760px) {
@@ -774,12 +771,20 @@ html:has(body[data-member-page="profile"]) { scrollbar-gutter: stable; }
   border-radius: 14px;
   background: #0a0a0c70;
   box-shadow: 0 1px #ffffff09, inset 0 2px 4px #0001;
-  transition: border-color .2s, box-shadow .2s, background-color .2s;
+  transition: border-color .22s, box-shadow .22s, background-color .22s var(--ease), color .22s;
 }
-.account-form :is(input:not([type="checkbox"]), select, textarea):focus, .admin-filter input:focus {
-  border-color: var(--terracotta-light);
-  box-shadow: 0 0 0 3px #ff805126;
-  background: #121214;
+.account-form :is(input:not([type="checkbox"], [type="file"]), select, textarea), .admin-filter input {
+  color: #faf8f5de;
+  caret-color: var(--terracotta-light);
+}
+/* El campo se ilumina al recibir el foco, sin un segundo borde exterior. */
+.account-form :is(input:not([type="checkbox"], [type="file"]), select, textarea):focus, .admin-filter input:focus {
+  color: var(--text);
+  background-color: #fff9f014;
+  border-color: #fff9f047;
+  border-bottom-color: #fff9f073;
+  box-shadow: inset 0 1px #ffffff0d;
+  outline: 2px solid var(--field-focus-outline, transparent);
   outline-offset: 2px;
 }
 .account-form :is(input, textarea)::placeholder { color: #aca9a8; }
@@ -930,6 +935,10 @@ dialog[open]::backdrop { animation: veil .2s; }
   .header::before, .header .member-options, .header nav.is-open, dialog:not(.carousel-viewer) { background: #19191c; }
   dialog::backdrop, .carousel * { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 }
+@media (prefers-contrast: more) {
+  :root { --field-focus-outline: var(--terracotta-light); }
+}
 @media (forced-colors: active) {
+  :root { --field-focus-outline: Highlight; }
   .nav-track a[aria-current], .profile-navigation a[aria-current], .filter-track button[aria-pressed="true"] { outline: 2px solid Highlight; }
 }

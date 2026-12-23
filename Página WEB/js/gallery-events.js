@@ -112,7 +112,7 @@ export function setupGalleryEvents(root, { ask, run, message, update }) {
       if (result === 'deleted') {
         update({ id: event.id, name: null });
         message('Evento eliminado. Las fotos y los videos se conservaron.' +
-          (disableNotice ? ' Puedes reactivar el aviso en Mi perfil → Privacidad.' : ''));
+          (disableNotice ? ' Puedes reactivar el aviso en Mi perfil → General → Avisos.' : ''));
       } else if (result === 'changed') {
         message('El evento cambió o ya se eliminó. Revisa la lista actualizada.', true);
       } else {

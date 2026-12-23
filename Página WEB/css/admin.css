@@ -79,14 +79,10 @@
 }
 .admin-page .admin-filter input {
   min-height: 44px;
-  border-color: var(--glass-edge);
   border-radius: 999px;
   padding-inline: 14px;
-  background: #0d0d10a0;
   font-size: 16px;
-  transition: border-color .2s;
 }
-.admin-page .admin-filter input:focus { border-color: var(--terracotta-light); }
 
 .admin-page :is(.admin-member-list, .application-list, .video-review-list) { gap: 0; }
 .admin-page :is(.admin-account, .application-row, .video-review-list details) {

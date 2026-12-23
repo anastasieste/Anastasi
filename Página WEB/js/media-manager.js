@@ -1,5 +1,5 @@
 import { createEventPicker } from './event-picker.js?v=2.3';
-import { setupGalleryEvents } from './gallery-events.js?v=2.5';
+import { setupGalleryEvents } from './gallery-events.js?v=2.6';
 import { account } from './account.js?v=2.4';
 import { uploadContent } from './content-transfer.js?v=2.3';
 import { carouselPhotos, galleryPhoto, galleryVideo, groupPhoto, maxSlides, sitePhotos } from './media-library.js?v=2.3';

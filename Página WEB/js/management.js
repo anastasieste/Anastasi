@@ -3,7 +3,7 @@ import { setupApplications } from './applications.js';
 import { setupMemberMenu } from './member-menu.js?v=1.14';
 import { setupSiteNavigation } from './site-navigation.js?v=2.0';
 import { setupVideoReview } from './video-review.js?v=2.3';
-import { setupMediaManager } from './media-manager.js?v=2.5';
+import { setupMediaManager } from './media-manager.js?v=2.6';
 
 const header = document.querySelector('.header');
 setupSiteNavigation(header);
