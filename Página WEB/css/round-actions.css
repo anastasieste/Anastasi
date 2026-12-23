@@ -1,0 +1,28 @@
+.round-action {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--glass-edge);
+  border-radius: 50%;
+  background: linear-gradient(150deg, #323236, #1b1b1e 78%);
+  color: var(--text);
+  box-shadow: var(--glass-highlight), 0 3px 8px #0002;
+  touch-action: manipulation;
+}
+.round-action svg { display: block; pointer-events: none; }
+.round-action.round-primary {
+  color: #2b0d05;
+  background: var(--action-fill);
+  border-color: #ffae8999;
+  box-shadow: var(--action-shadow);
+}
+.round-action:focus-visible { outline: 2px solid var(--terracotta-light); outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) {
+  .round-action { transition: scale .28s var(--spring), filter .22s; }
+  .round-action:active { scale: .91; }
+}
+@media (hover: hover) {
+  .round-action:hover { filter: brightness(1.15); }
+}

@@ -220,35 +220,6 @@
   border-top: 1px solid var(--line);
 }
 .event-list span { font-size: 15px; line-height: 1.35; font-weight: 530; overflow-wrap: anywhere; text-wrap: pretty; }
-.event-action {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: 1px solid var(--glass-edge);
-  border-radius: 50%;
-  background: linear-gradient(150deg, #323236, #1b1b1e 78%);
-  color: var(--text);
-  box-shadow: var(--glass-highlight), 0 3px 8px #0002;
-  touch-action: manipulation;
-}
-.event-action svg { display: block; pointer-events: none; }
-.event-edit svg { width: 26px; height: 26px; }
-.event-delete {
-  color: #2b0d05;
-  background: var(--action-fill);
-  border-color: #ffae8999;
-  box-shadow: var(--action-shadow);
-}
-.event-action:focus-visible { outline: 2px solid var(--terracotta-light); outline-offset: 2px; }
-@media (prefers-reduced-motion: no-preference) {
-  .event-action { transition: scale .28s var(--spring), filter .22s; }
-  .event-action:active { scale: .91; }
-}
-@media (hover: hover) {
-  .event-action:hover { filter: brightness(1.15); }
-}
 .media-dialog h2 { overflow-wrap: anywhere; text-wrap: pretty; }
 .media-field .event-skip-notice {
   display: flex;

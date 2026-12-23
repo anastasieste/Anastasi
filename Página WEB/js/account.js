@@ -168,6 +168,7 @@ export const account = {
   changePassword: password => memberRequest('/auth/v1/user', { method: 'PUT', body: { password } }),
   authorizeEmail: ticket => request('/functions/v1/member-mail/authorize', { body: { ticket } }),
   changeEmail: email => memberRequest('/auth/v1/user', { method: 'PUT', body: { email } }),
+  saveProfile: (owner_id, changes) => rpc('portal_save_profile', { owner_id, changes }),
   ownProfile: async () => (await rpc('portal_own_profile'))[0],
   updateProfile: (member_name, bio, details) => rpc('portal_update_profile', { member_name, bio, details }),
   updatePrivacy: (bio_visible, name_visible, details_visible, activity_visible, avatar_visible) =>

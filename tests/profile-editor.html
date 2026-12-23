@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="connect-src 'self'; img-src 'self' blob:; media-src 'none'; form-action 'none'">
+<title>Pruebas de Mi perfil</title>
+<link rel="stylesheet" href="../Página WEB/css/styles.css">
+<link rel="stylesheet" href="../Página WEB/css/profile.css">
+<link rel="stylesheet" href="../Página WEB/css/round-actions.css">
+<body data-member-page="profile">
+<p id="summary">Ejecutando…</p>
+<ol id="results"></ol>
+<div id="fixture"></div>
+<script type="module">
+import { account } from '../Página WEB/js/account.js?v=2.7';
+
+const find = selector => document.querySelector(selector);
+const originalURL = location.href;
+const id = 'c6100000-0000-0000-0000-000000000001';
+const privateData = {
+  id, callsign: 'NORTE', squad: 'ANS098', email: 'prueba@example.invalid',
+  biography: 'Biografía de prueba', full_name: 'Nombre privado', profile_details: '',
+  show_full_name: false, show_details: false, show_biography: true, show_activity: false,
+  has_avatar: false, show_avatar: false, show_video_notice: true,
+};
+const writes = [];
+let unavailable = false, passed = 0, failed = 0;
+function check(ok, label) {
+  const result = document.createElement('li');
+  result.textContent = (ok ? '✓ ' : '✗ ') + label;
+  result.className = ok ? 'pass' : 'fail';
+  find('#results').append(result);
+  if (ok) passed++;
+  else failed++;
+}
+async function click(selector) {
+  const element = find(selector);
+  if (!element?.getClientRects().length || element.disabled) throw new Error('Control no disponible ' + selector);
+  element.click();
+  for (let i = 0; i < 100; i++) {
+    if (find('.profile-actions').getAttribute('aria-busy') !== 'true') return;
+    await new Promise(resolve => setTimeout(resolve, 10));
+  }
+  throw new Error('La acción quedó pendiente ' + selector);
+}
+
+// El HTML y el editor son los del sitio. Se simulan las lecturas y escrituras en memoria.
+Object.assign(account, {
+  ownProfile: async () => ({ ...privateData }),
+  directoryProfile: async () => {
+    if (unavailable) throw new Error('Sin conexión');
+    const { callsign, squad, biography, show_biography } = privateData;
+    return { id, callsign, squad, biography: show_biography ? biography : null };
+  },
+  videoNotice: async () => privateData.show_video_notice,
+  directory: async () => [{ id, callsign: privateData.callsign }],
+  squads: async () => [{ code: 'ANS098', display_name: 'Anástasi' }],
+  saveProfile: async (owner, changes) => {
+    writes.push({ owner, changes });
+    Object.assign(privateData, changes);
+  },
+  editMember: async (owner, callsign, squad) => {
+    writes.push({ owner, callsign, squad });
+    Object.assign(privateData, { callsign, squad });
+  },
+});
+async function load(template, role) {
+  const owner = role === 'titular';
+  const url = new URL('../Página WEB/perfil.html', originalURL);
+  if (!owner) url.searchParams.set('miembro', id);
+  history.replaceState(null, '', url);
+  account.current = async () => ({
+    status: 'approved', callsign: owner ? privateData.callsign : 'SUR', is_admin: role === 'admin',
+  });
+  find('#fixture').replaceChildren(template.content.cloneNode(true));
+  await import('../Página WEB/js/member-pages.js?test=' + role);
+  for (let i = 0; i < 100 && find('.member-private').hidden; i++) await new Promise(resolve => setTimeout(resolve, 10));
+  check(!find('.member-private').hidden && !find('#directory-profile').hidden
+    && find('#own-profile').hidden && find('#admin-edit').hidden, 'Se abre la presentación para ' + role);
+}
+try {
+  const template = document.createElement('template');
+  const html = await (await fetch('../Página WEB/perfil.html')).text();
+  template.innerHTML = html.slice(html.indexOf('<body'), html.indexOf('</body>'));
+  await load(template, 'titular');
+  check(!find('main').innerText.includes(privateData.full_name), 'El nombre privado no aparece en la presentación');
+  await click('#profile-edit');
+  check(!find('#profile-save').hidden && !find('#profile-cancel').hidden
+    && find('#profile-edit').hidden, 'El lápiz se sustituye por guardar y descartar');
+  check(find('#event-delete-notice').hidden, 'El aviso administrativo queda oculto para un miembro');
+  find('[name=biography]').value = 'Borrador';
+  await click('#video-privacy-form input');
+  await click('#tab-privacidad');
+  await click('[name=show_full_name]');
+  await click('#tab-escuadron');
+  await new Promise(requestAnimationFrame);
+  check(find('#own-squad').innerText.includes('Anástasi') && !find('[data-section] h2'), 'Categorías sin títulos repetidos');
+  await click('#profile-cancel');
+  await click('#profile-edit');
+  check(!writes.length && find('[name=biography]').value === privateData.biography
+    && find('#video-privacy-form input').checked && !find('[name=show_full_name]').checked,
+    'La X descarta los cambios de todas las secciones');
+  find('[name=biography]').value = 'Otra biografía';
+  await click('#tab-privacidad');
+  await click('[name=show_biography]');
+  unavailable = true;
+  await click('#profile-save');
+  check(writes.length === 1 && writes[0].owner === id && writes[0].changes.biography === 'Otra biografía'
+    && writes[0].changes.show_biography === false && Object.keys(writes[0].changes).length === 2,
+    'Se envían juntos únicamente los cambios pendientes');
+  check(!find('#profile-edit').hidden && find('#profile-feedback a') && !find('.profile-bio').textContent,
+    'Si falla la lectura después de guardar, se ofrece recargar sin mostrar la biografía anterior');
+  unavailable = false;
+  await load(template, 'miembro');
+  check(find('.profile-actions').hidden, 'Los visitantes sin permiso no ven el lápiz');
+  await load(template, 'admin');
+  await click('#profile-edit');
+  check(find('#own-profile').hidden && !find('#admin-edit').hidden, 'Se muestran solo los controles administrativos');
+  find('[name=callsign]').value = 'Borrador';
+  await click('#profile-cancel');
+  check(writes.length === 1 && find('.profile-callsign').textContent === 'NORTE', 'Cancelar mantiene el callsign');
+  await click('#profile-edit');
+  find('[name=callsign]').value = 'NUEVO';
+  await click('#profile-save');
+  check(writes.length === 2 && writes[1].owner === id && find('.profile-callsign').textContent === 'NUEVO',
+    'Guardar actualiza la identidad y vuelve a la presentación');
+} catch (error) {
+  check(false, error.message);
+} finally {
+  history.replaceState(null, '', originalURL);
+  find('#fixture').remove();
+  find('#summary').textContent = passed + ' comprobaciones correctas · ' + failed + ' errores';
+}
+</script>

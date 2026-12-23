@@ -33,6 +33,7 @@ Página WEB/
   sw.js                      Caché mínima de la estructura
 scripts/package-pages.mjs     Prepara dist/ con los archivos publicables
 tests/carousel.html           Pruebas del componente en navegador
+tests/profile-editor.html     Perfiles de prueba con datos en memoria
 .github/workflows/pages.yml   Publicación con GitHub Actions
 ```
 
@@ -85,15 +86,17 @@ En **Panel Admin → Contenido para revisión**, abre el envío y pulsa **Aproba
 
 En **Panel Admin → Galería y carrusel → Editar galería → Eventos** puedes crear eventos y editar su nombre con el lápiz. Pulsa **Asignar evento** o el nombre del evento en una publicación para cambiar su grupo. Los cambios de nombre se reflejan en todo el grupo. Un evento aparece en la galería cuando tiene contenido aprobado disponible.
 
-El zafacón elimina el evento y conserva las fotos y los videos en la galería general. Los archivos de Drive y el orden del carrusel se mantienen. Si marcas **No volver a mostrar este aviso** al confirmar, puedes reactivarlo en **Mi perfil → General → Avisos**. Cada administrador tiene su propia preferencia.
+El zafacón elimina el evento y conserva las fotos y los videos en la galería general. Los archivos de Drive y el orden del carrusel se mantienen. Si marcas **No volver a mostrar este aviso** al confirmar, puedes reactivarlo en **Mi perfil → Editar → General → Avisos**. Cada administrador tiene su propia preferencia.
 
 Los envíos de miembros siguen en **Contenido para revisión**. Consulta la [configuración del servidor](supabase/README.md#galería-y-carrusel) antes de activar los nuevos controles.
 
-### Preferencias de Mi perfil
+### Mi perfil
 
-En **General → Avisos** puedes activar o desactivar el aviso antes de enviar contenido a revisión. Los administradores también pueden elegir si se les pide confirmación al eliminar eventos. Cada interruptor guarda su ajuste por separado. En **Privacidad** puedes configurar la visibilidad de tu perfil.
+Al entrar ves la presentación que compartes con los demás miembros. Pulsa el lápiz para editar. Puedes cambiar de sección sin perder los cambios. Pulsa **✓** para guardarlos o **×** para descartar lo pendiente y volver a la presentación. Los administradores también ven el lápiz en los perfiles de otros miembros y pueden corregir su callsign y escuadrón.
 
-En **Seguridad** puedes cambiar la contraseña o introducir un correo nuevo. Autoriza primero el cambio desde tu dirección actual y confirma después el enlace que Anástasi envía al correo nuevo.
+En **General → Avisos** puedes activar o desactivar el aviso antes de enviar contenido a revisión. Los administradores también pueden elegir si se les pide confirmación al eliminar eventos. En **Privacidad** puedes configurar la visibilidad de tu perfil.
+
+En **Seguridad** puedes cambiar la contraseña o introducir un correo nuevo. Al guardar, recibirás un enlace en tu dirección actual. Autoriza el cambio y confirma el segundo enlace en tu correo nuevo.
 
 ## PWA y actualizaciones
 

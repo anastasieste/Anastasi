@@ -1,19 +1,14 @@
 import { account } from './account.js?v=2.4';
-
-const icons = {
-  edit: '<path fill="currentColor" stroke="none" d="M4 18l1.5-4L17 2.5A1.77 1.77 0 0 1 19.5 5L8 16.5Z"/>' +
-    '<path d="M4.5 17.5Q1 21 6 21h14"/>',
-  delete: '<path d="M3.5 6.5h17m-11.9 0 .6-2.3A1.6 1.6 0 0 1 10.75 3h2.5a1.6 1.6 0 0 1 1.55 1.2l.6 2.3M5.6 6.5l.85 12a2.6 2.6 0 0 0 2.6 2.5h5.9a2.6 2.6 0 0 0 2.6-2.5l.85-12M10 10.5l.25 6.5M14 10.5l-.25 6.5"/>',
-};
+import { actionIcon } from './components/action-icon.js?v=2.7';
 
 function eventAction(action, title, name, handler) {
   const button = document.createElement('button');
   button.type = 'button';
-  button.className = 'event-action event-' + action;
+  button.className = 'round-action event-action event-' + action;
+  button.classList.toggle('round-primary', action === 'delete');
   button.title = title;
   button.setAttribute('aria-label', title + ' «' + name + '»');
-  button.innerHTML = `<svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none"
-    stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${icons[action]}</svg>`;
+  button.innerHTML = actionIcon(action);
   button.addEventListener('click', handler);
   return button;
 }

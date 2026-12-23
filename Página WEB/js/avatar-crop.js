@@ -36,8 +36,16 @@ export function setupAvatarCrop(input, dialog, onCrop, onError) {
     input.value = '';
     if (!file) return;
     input.disabled = true;
+    let cancelled = false;
+    const cancel = () => { cancelled = true; };
+    input.form.addEventListener('reset', cancel);
     try {
       image = await createImageBitmap(file);
+      if (cancelled) {
+        image.close();
+        image = undefined;
+        return;
+      }
       zoom.value = '1';
       horizontal.value = vertical.value = '500';
       message.textContent = '';
@@ -46,8 +54,9 @@ export function setupAvatarCrop(input, dialog, onCrop, onError) {
     } catch {
       image?.close();
       image = undefined;
-      onError('No se pudo abrir la foto en este navegador. Prueba con otra imagen.');
+      if (!cancelled) onError('No se pudo abrir la foto en este navegador. Prueba con otra imagen.');
     } finally {
+      input.form.removeEventListener('reset', cancel);
       input.disabled = false;
     }
   });

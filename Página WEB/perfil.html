@@ -8,7 +8,9 @@
   <title>Mi Perfil · Anástasi</title>
   <link rel="icon" href="assets/images/branding/Chango2.png" type="image/png">
   <link rel="stylesheet" href="css/styles.css?v=2.6">
-  <script type="module" src="js/member-pages.js?v=2.5"></script>
+  <link rel="stylesheet" href="css/profile.css?v=2.7">
+  <link rel="stylesheet" href="css/round-actions.css?v=2.7">
+  <script type="module" src="js/member-pages.js?v=2.7"></script>
 </head>
 <body data-member-page="profile">
   <a class="skip-link" href="#contenido">Saltar al contenido</a>
@@ -23,31 +25,29 @@
     <div class="member-private" hidden>
       <header class="profile-banner">
         <div class="profile-avatar"></div>
-        <div>
-          <p class="profile-kicker"></p>
+        <div class="profile-identity">
           <h1 class="profile-callsign"></h1>
           <p class="profile-squad"></p>
           <p class="profile-bio member-preformatted"></p>
         </div>
+        <div class="profile-actions" role="group" aria-label="Acciones del perfil" hidden>
+          <button type="button" id="profile-edit" class="round-action" title="Editar perfil" aria-label="Editar perfil" hidden></button>
+          <button type="button" id="profile-save" class="round-action round-primary" title="Guardar cambios" aria-label="Guardar cambios" hidden></button>
+          <button type="button" id="profile-cancel" class="round-action" title="Descartar cambios" aria-label="Descartar cambios" hidden></button>
+        </div>
       </header>
+      <p class="form-message" id="profile-feedback" role="status"></p>
       <div id="own-profile" class="profile-layout" hidden>
         <nav class="profile-navigation" aria-label="Secciones de Mi Perfil">
-          <a href="#general">General</a><a href="#seguridad">Seguridad</a><a href="#privacidad">Privacidad</a><a href="#actividad">Mi actividad</a><a href="#escuadron">Mi escuadrón</a>
+          <a id="tab-general" href="#general">General</a><a id="tab-seguridad" href="#seguridad">Seguridad</a><a id="tab-privacidad" href="#privacidad">Privacidad</a><a id="tab-actividad" href="#actividad">Mi actividad</a><a id="tab-escuadron" href="#escuadron">Mi escuadrón</a>
         </nav>
         <div class="profile-sections">
-          <section id="general" class="member-panel" data-section aria-labelledby="general-title">
-            <h2 id="general-title">General</h2>
-            <dl class="profile-facts">
-              <div><dt>Callsign</dt><dd data-self="callsign"></dd></div>
-            </dl>
+          <section id="general" class="member-panel" data-section aria-labelledby="tab-general">
             <form id="avatar-form" class="account-form" method="post">
               <label>Foto de perfil
                 <input name="avatar" type="file" accept="image/*">
               </label>
-              <div class="member-actions">
-                <button type="submit" class="account-submit" disabled>Guardar foto</button>
-                <button type="button" class="dialog-close" data-remove-avatar hidden>Eliminar foto</button>
-              </div>
+              <button type="button" class="dialog-close" data-remove-avatar hidden>Eliminar foto</button>
               <p class="form-message" role="status"></p>
             </form>
             <form id="profile-form" class="account-form" method="post">
@@ -55,8 +55,6 @@
               <label>Nombre y apellido <input name="full_name" autocomplete="name" minlength="3" maxlength="100" required></label>
               <label>Biografía <textarea name="biography" rows="4" maxlength="500"></textarea></label>
               <label>Información adicional <textarea name="details" rows="3" maxlength="300"></textarea></label>
-              <button type="submit" class="account-submit" disabled>Guardar perfil</button>
-              <p class="form-message" role="status"></p>
             </form>
             <section id="avisos" class="account-form privacy-form" aria-labelledby="notices-title">
               <h3 id="notices-title">Avisos</h3>
@@ -72,16 +70,13 @@
               </div>
             </section>
           </section>
-          <section id="seguridad" class="member-panel" data-section aria-labelledby="security-title" hidden>
-            <h2 id="security-title">Seguridad</h2>
+          <section id="seguridad" class="member-panel" data-section aria-labelledby="tab-seguridad" hidden>
             <dl class="profile-facts"><div><dt>Correo de la cuenta</dt><dd data-self="email"></dd></div></dl>
             <form id="email-form" class="account-form" method="post">
               <label>Nuevo correo electrónico
-                <input name="email" type="email" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="254" required>
-                <small>Autoriza el cambio en tu correo actual. Luego te enviaremos un enlace al nuevo para confirmarlo.</small>
+                <input name="email" type="email" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="254">
+                <small>Al guardar, recibirás un enlace en tu correo actual. Autoriza el cambio y confirma después tu nueva dirección.</small>
               </label>
-              <button type="submit" class="account-submit" disabled>Enviar enlace</button>
-              <p class="form-message" role="status"></p>
             </form>
             <form id="password-form" class="account-form" method="post">
               <h3>Contraseña</h3>
@@ -92,12 +87,9 @@
               <label>Confirmar nueva contraseña
                 <input name="confirmation" type="password" autocomplete="new-password" minlength="9" maxlength="72" required>
               </label>
-              <button type="submit" class="account-submit" disabled>Cambiar contraseña</button>
-              <p class="form-message" role="status"></p>
             </form>
           </section>
-          <section id="privacidad" class="member-panel" data-section aria-labelledby="privacy-title" hidden>
-            <h2 id="privacy-title">Privacidad</h2>
+          <section id="privacidad" class="member-panel" data-section aria-labelledby="tab-privacidad" hidden>
             <p>Tu callsign aparece en Escuadrones. Tu correo se mantiene privado.</p>
             <form id="privacy-form" class="account-form privacy-form" method="post">
               <fieldset class="profile-visibility">
@@ -108,23 +100,19 @@
                 <label><input type="checkbox" name="show_details"> Mostrar mi información adicional</label>
                 <label><input type="checkbox" name="show_activity"> Mostrar mi actividad publicada</label>
               </fieldset>
-              <button type="submit" class="account-submit" disabled>Guardar privacidad</button>
-              <p class="form-message" role="status"></p>
             </form>
           </section>
-          <section id="actividad" class="member-panel" data-section aria-labelledby="activity-title" hidden>
-            <h2 id="activity-title">Mi actividad</h2>
+          <section id="actividad" class="member-panel" data-section aria-labelledby="tab-actividad" hidden>
             <div id="member-activity"></div>
           </section>
-          <section id="escuadron" class="member-panel" data-section aria-labelledby="squad-title" hidden>
-            <h2 id="squad-title">Mi escuadrón</h2>
+          <section id="escuadron" class="member-panel" data-section aria-labelledby="tab-escuadron" hidden>
             <p id="squad-status" role="status"></p>
             <div id="own-squad"></div>
           </section>
         </div>
       </div>
       <div id="directory-profile" class="directory-profile" hidden>
-        <a class="account-return" href="miembros.html">Volver a Miembros</a>
+        <a id="directory-return" class="account-return" href="miembros.html">Volver a Miembros</a>
         <section class="member-panel" id="shared-details" aria-labelledby="shared-title" hidden>
           <h2 id="shared-title">Información del perfil</h2>
           <dl class="profile-facts"></dl>
@@ -133,17 +121,15 @@
           <h2 id="shared-activity-title">Actividad publicada</h2>
           <div></div>
         </section>
-        <section class="member-panel" id="admin-edit" aria-labelledby="admin-edit-title" hidden>
-          <p class="eyebrow">ADMINISTRACIÓN</p>
-          <h2 id="admin-edit-title">Editar identidad de miembro</h2>
-          <form id="admin-edit-form" class="account-form" method="post">
-            <label>Callsign <input name="callsign" required minlength="2" maxlength="32" autocapitalize="none" spellcheck="false"></label>
-            <label>Escuadrón <select name="squad" required></select></label>
-            <button type="submit" class="account-submit" disabled>Guardar cambios administrativos</button>
-            <p class="form-message" role="status"></p>
-          </form>
-        </section>
       </div>
+      <section class="member-panel" id="admin-edit" aria-labelledby="admin-edit-title" hidden>
+        <p class="eyebrow">ADMINISTRACIÓN</p>
+        <h2 id="admin-edit-title">Editar identidad de miembro</h2>
+        <form id="admin-edit-form" class="account-form" method="post">
+          <label>Callsign <input name="callsign" required minlength="2" maxlength="32" autocapitalize="none" spellcheck="false"></label>
+          <label>Escuadrón <select name="squad" required></select></label>
+        </form>
+      </section>
     </div>
   </main>
   <dialog class="avatar-crop" aria-labelledby="avatar-crop-title">
