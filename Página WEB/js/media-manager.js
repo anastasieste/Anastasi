@@ -1,6 +1,6 @@
 import { createEventPicker } from './event-picker.js?v=2.3';
-import { setupGalleryEvents } from './gallery-events.js?v=2.3';
-import { account } from './account.js?v=2.3';
+import { setupGalleryEvents } from './gallery-events.js?v=2.4';
+import { account } from './account.js?v=2.4';
 import { uploadContent } from './content-transfer.js?v=2.3';
 import { carouselPhotos, galleryPhoto, galleryVideo, groupPhoto, maxSlides, sitePhotos } from './media-library.js?v=2.3';
 
@@ -102,7 +102,11 @@ export function setupMediaManager(panel) {
     ask, run, message,
     update(event) {
       if (event) {
-        for (const item of library) if (item.event_id === event.id) item.event_name = event.name;
+        for (const item of library) {
+          if (item.event_id !== event.id) continue;
+          item.event_name = event.name;
+          if (event.name === null) item.event_id = null;
+        }
       }
       announceUpdate();
       render();
@@ -191,18 +195,19 @@ export function setupMediaManager(panel) {
     retry.disabled = value;
   }
 
-  function ask(title, text, label, contents = [], destructive = false, control = null) {
+  function ask(title, text, label, { contents = [], destructive = false, control = null, cancel = 'Cancelar' } = {}) {
     field.hidden = !control;
     field.replaceChildren(...(control ? [control] : []));
     find('#media-confirm-title').textContent = title;
     find('#media-confirm-info').textContent = text;
+    find('[value="cancel"]').textContent = cancel;
     const confirm = find('[value="confirm"]');
     confirm.textContent = label;
     confirm.classList.toggle('media-destructive', destructive);
     preview.replaceChildren(...contents);
     dialog.returnValue = '';
     dialog.showModal();
-    if (control) control.querySelector('input:enabled, select:enabled')?.focus({ preventScroll: true });
+    if (control && !destructive) control.querySelector('input:enabled, select:enabled')?.focus({ preventScroll: true });
     return new Promise(resolve => dialog.addEventListener('close', () => {
       field.replaceChildren();
       preview.querySelector('video')?.pause();
@@ -380,7 +385,7 @@ export function setupMediaManager(panel) {
         saved.length === 1 && saved[0] === item.key
           ? 'Es la única foto del carrusel. En su lugar se mostrará la foto grupal del sitio.'
           : 'Si aparece en el carrusel, también se quitará de allí.');
-    if (!await ask('¿Borrar ' + (isVideo ? 'este video' : 'esta foto') + '?', text, 'Mover a la papelera', [media], true)) return;
+    if (!await ask('¿Borrar ' + (isVideo ? 'este video' : 'esta foto') + '?', text, 'Mover a la papelera', { contents: [media], destructive: true })) return;
     await run(async active => {
       message('Moviendo a la papelera…');
       const result = await account.trashMedia(item.id);
@@ -438,7 +443,7 @@ export function setupMediaManager(panel) {
     const picker = createEventPicker({ admin: true });
     picker.load();
     try {
-      if (!await ask(title, note, 'Publicar en galería', images, false, picker.root)) return;
+      if (!await ask(title, note, 'Publicar en galería', { contents: images, control: picker.root })) return;
     } finally {
       images.forEach(image => URL.revokeObjectURL(image.src));
     }

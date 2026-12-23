@@ -209,6 +209,9 @@ export const account = {
   saveCarousel: (selection, revision) => memberRequest('/functions/v1/member-video/carousel', { body: { selection, revision } }),
   trashMedia: id => memberRequest('/functions/v1/member-video/trash/' + encodeURIComponent(id), { body: { confirm: true } }),
   events: () => rpc('portal_gallery_events'),
+  eventDeleteNotice: show_notice => rpc('portal_event_delete_notice', { show_notice }),
+  deleteEvent: (event_id, previous_name, confirmed, skip_notice) =>
+    rpc('portal_delete_event', { event_id, previous_name, confirmed, skip_notice }),
   saveEvent: (event_id, event_name, previous_name) => rpc('portal_save_event', { event_id, event_name, previous_name }),
   assignEvent: (media_id, new_event_id, previous_event_id) => rpc('portal_assign_event', { media_id, new_event_id, previous_event_id }),
   contentQueue: () => rpc('portal_event_queue'),

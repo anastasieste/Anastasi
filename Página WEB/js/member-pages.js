@@ -1,4 +1,4 @@
-import { account, accountsReady, formMessage, initializeAccountForms, submitAccountForm, validPassword, videoPlayback, watchMemberSession } from './account.js?v=2.3';
+import { account, accountsReady, formMessage, initializeAccountForms, submitAccountForm, validPassword, videoPlayback, watchMemberSession } from './account.js?v=2.4';
 import { setupMemberMenu } from './member-menu.js?v=1.14';
 import { setupSiteNavigation } from './site-navigation.js?v=2.0';
 import { galleryItems } from './data/content.js?v=1.2';
@@ -152,6 +152,46 @@ function bindForm(form, pending, action) {
   });
 }
 
+function setupEventDeleteNotice() {
+  const section = document.querySelector('#event-delete-notice');
+  const toggle = section.querySelector('input');
+  section.hidden = false;
+  let saving = false;
+  let version = 0;
+
+  async function refresh() {
+    if (saving || location.hash !== '#privacidad' || document.hidden) return;
+    const current = ++version;
+    toggle.disabled = true;
+    try {
+      const value = await account.eventDeleteNotice();
+      if (current !== version) return;
+      toggle.checked = value !== false;
+      toggle.disabled = false;
+      formMessage(section, '');
+    } catch {
+      if (current === version) formMessage(section, 'Vuelve a abrir Privacidad para cargar esta preferencia.', true);
+    }
+  }
+
+  toggle.addEventListener('change', async () => {
+    saving = toggle.disabled = true;
+    formMessage(section, 'Guardando…');
+    try {
+      toggle.checked = await account.eventDeleteNotice(toggle.checked);
+      formMessage(section, toggle.checked ? 'Confirmación activada.' : 'Los eventos se eliminarán sin pedir confirmación.');
+    } catch (error) {
+      toggle.checked = !toggle.checked;
+      formMessage(section, error.message, true);
+    } finally {
+      saving = toggle.disabled = false;
+    }
+  });
+  window.addEventListener('hashchange', refresh);
+  document.addEventListener('visibilitychange', refresh);
+  refresh();
+}
+
 async function renderOwnProfile() {
   const self = await account.ownProfile();
   if (!self) throw new Error('El perfil no está disponible.');
@@ -250,6 +290,7 @@ async function renderOwnProfile() {
     loadedSquad = false;
     formMessage(privacy, 'Preferencias guardadas.');
   });
+  if (administrator) setupEventDeleteNotice();
   const videoPrivacy = document.querySelector('#video-privacy-form');
   account.videoNotice().then(value => {
     videoPrivacy.elements.show_notice.checked = value;

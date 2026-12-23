@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="connect-src 'none'; img-src data:; media-src 'none'">
+<title>Validación de las acciones de eventos</title>
+<style>
+  body { font: 16px system-ui; max-width: 900px; margin: 30px auto; }
+  #fixture { height: 240px; overflow: auto; }
+  .pass { color: #17662d; }
+  .fail { color: #ac1020; }
+</style>
+<h1>Edición y eliminación de eventos</h1>
+<p id="summary">Ejecutando…</p>
+<ol id="results"></ol>
+<section id="fixture"></section>
+<script type="module">
+import { setupMediaManager } from '../Página WEB/js/media-manager.js';
+
+// Usar una sesión y un borrador propios incluso si hay una cuenta abierta.
+for (const name of ['localStorage', 'sessionStorage']) {
+  const store = new Map();
+  Object.defineProperty(window, name, { value: {
+    getItem: key => store.get(key) ?? null,
+    setItem: (key, value) => store.set(key, value),
+    removeItem: key => store.delete(key),
+  } });
+}
+localStorage.setItem('anastasi.member.session', JSON.stringify({ access: 'prueba', refresh: 'prueba', expires: 1e10 }));
+Object.defineProperty(HTMLImageElement.prototype, 'src', {
+  set() { this.setAttribute('src', 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>'); },
+});
+
+const events = [{ id: 'a', name: 'Salida' }, { id: 'b', name: 'Torneo' }, { id: 'c', name: 'Aniversario' }];
+const media = [
+  { id: 'equipo', title: 'Equipo', mime_type: 'image/jpeg', event_id: 'a' },
+  { id: 'video', title: 'Partida', mime_type: 'video/mp4', event_id: 'a' },
+  { id: 'grupo', title: 'Grupo', mime_type: 'image/jpeg', event_id: 'b' },
+];
+const settings = { revision: 5, selection: ['gallery:equipo'], show_group: true };
+const deletions = [];
+let showNotice = true, reactivateDuringDelete = false;
+let unexpected;
+window.fetch = async (url, options) => {
+  const path = new URL(url).pathname;
+  const body = JSON.parse(options?.body || '{}');
+  const event = events.find(item => item.id === body.event_id);
+  switch (path) {
+    case '/functions/v1/site-photos': return Response.json({ carousel: [] });
+    case '/functions/v1/member-video/photos': return Response.json({ photos: [], settings });
+    case '/rest/v1/rpc/portal_event_library':
+      return Response.json(media.map(item => ({ ...item, event_name: events.find(e => e.id === item.event_id)?.name })));
+    case '/rest/v1/rpc/portal_gallery_events': return Response.json(events);
+    case '/rest/v1/rpc/portal_save_event':
+      if (!event || event.name !== body.previous_name) return Response.json(null);
+      event.name = body.event_name;
+      return Response.json(event);
+    case '/rest/v1/rpc/portal_event_delete_notice':
+      if (typeof body.show_notice === 'boolean') showNotice = body.show_notice;
+      return Response.json(showNotice);
+    case '/rest/v1/rpc/portal_delete_event':
+      deletions.push(body);
+      if (reactivateDuringDelete) {
+        showNotice = true;
+        reactivateDuringDelete = false;
+      }
+      if (!event || event.name !== body.previous_name) return Response.json('changed');
+      if (showNotice && !body.confirmed) return Response.json('confirm_required');
+      if (body.confirmed && body.skip_notice) showNotice = false;
+      events.splice(events.indexOf(event), 1);
+      for (const item of media) if (item.event_id === event.id) item.event_id = null;
+      return Response.json('deleted');
+    default:
+      unexpected = new Error('Petición imprevista ' + path);
+      throw unexpected;
+  }
+};
+
+const panel = document.querySelector('#fixture');
+const find = selector => panel.querySelector(selector);
+const rows = () => [...panel.querySelectorAll('.event-list > div')];
+const row = name => rows().find(item => item.textContent.includes(name));
+const assignments = () => [...panel.querySelectorAll('.media-assign')].map(button => button.textContent).join('|');
+const manager = setupMediaManager(panel);
+const dialog = find('.media-dialog');
+const skip = () => find('.media-dialog input[type=checkbox]');
+const cancel = find('.media-dialog [value=cancel]');
+const confirm = find('.media-dialog [value=confirm]');
+let passes = 0, failures = 0;
+function check(condition, message) {
+  const li = document.createElement('li');
+  li.className = condition ? 'pass' : 'fail';
+  li.textContent = (condition ? 'OK' : 'ERROR') + ' · ' + message;
+  document.querySelector('#results').append(li);
+  condition ? passes++ : failures++;
+}
+async function waitFor(condition, step) {
+  const deadline = performance.now() + 3000;
+  while (!condition()) {
+    if (unexpected) throw unexpected;
+    if (performance.now() > deadline) throw new Error(step + ' · ' + find('.media-feedback').textContent);
+    await new Promise(resolve => setTimeout(resolve, 10));
+  }
+}
+async function requestDelete(name) {
+  row(name).querySelector('.event-delete').click();
+  await waitFor(() => dialog.open, 'No apareció la confirmación de ' + name);
+}
+async function respond(button) {
+  const closed = new Promise(resolve => dialog.addEventListener('close', resolve, { once: true }));
+  button.click();
+  if (dialog.open) throw new Error('No se cerró el diálogo');
+  await closed;
+  await waitFor(() => !find('.media-work').inert, 'El editor sigue ocupado');
+}
+
+try {
+  manager.setVisible(true, 'prueba');
+  await waitFor(() => !find('.media-work').hidden, 'No se cargó el editor');
+  find('[data-choice="gallery:grupo"]').click();
+  find('[data-edit=gallery]').click();
+  find('.media-events summary').click();
+  await waitFor(() => rows().length === 3, 'No se cargaron los eventos');
+  check(events.every(({ name }) => ['edit', 'delete'].every(action => {
+    const button = row(name)?.querySelector('button.event-' + action);
+    return button?.querySelector('svg') && button.getAttribute('aria-label')?.includes(name);
+  })), 'Cada evento tiene iconos de edición y eliminación con su nombre accesible');
+
+  row('Salida').querySelector('.event-edit').click();
+  const input = find('.media-dialog input[type=text]');
+  check(dialog.open && input.value === 'Salida' && !skip(), 'Editar abre el nombre actual sin opciones de eliminación');
+  input.value = 'Salida nocturna';
+  input.dispatchEvent(new Event('input'));
+  await respond(confirm);
+  await waitFor(() => row('Salida nocturna'), 'No se actualizó el nombre');
+  check(assignments() === 'Salida nocturna|Salida nocturna|Torneo', 'Renombrar actualiza la foto y el video del evento');
+
+  await requestDelete('Salida nocturna');
+  check(dialog.textContent.includes('Salida nocturna') && cancel.textContent === 'No' && confirm.textContent === 'Sí, eliminar'
+    && skip().labels[0].textContent.includes('No volver a mostrar') && !skip().checked,
+    'La confirmación identifica el evento, permite elegir Sí o No y empieza sin marcar');
+  skip().click();
+  await respond(cancel);
+  check(!deletions.length && showNotice && rows().length === 3, 'Cancelar conserva el evento y el aviso aunque se marque la casilla');
+  await requestDelete('Salida nocturna');
+  check(!skip().checked, 'La casilla se restablece tras cancelar');
+  skip().click();
+  await respond(confirm);
+  await waitFor(() => rows().length === 2, 'No se eliminó el primer evento');
+  check(deletions.length === 1 && deletions[0].confirmed === true && deletions[0].skip_notice === true && !showNotice,
+    'Confirmar con la casilla marcada desactiva el aviso');
+  check(assignments() === 'Asignar evento|Asignar evento|Torneo', 'La foto y el video siguen en la galería sin evento y se conserva el otro álbum');
+  find('.media-assign').click();
+  await waitFor(() => dialog.open, 'No se pudo consultar el destino de la foto');
+  const destination = find('.media-dialog select');
+  check(destination.selectedIndex === 0 && destination.value === '' && !skip() && cancel.textContent === 'Cancelar',
+    'La foto queda en la galería general y el diálogo de asignación recupera sus controles');
+  await respond(cancel);
+
+  row('Torneo').querySelector('.event-delete').click();
+  await waitFor(() => dialog.open || rows().length === 1, 'No se eliminó el segundo evento');
+  check(!dialog.open && deletions.length === 2 && deletions[1].confirmed === false && row('Aniversario'),
+    'La siguiente eliminación omite el diálogo sin simular una confirmación');
+
+  // Otra pestaña reactiva la preferencia después de consultarla y antes de borrar.
+  reactivateDuringDelete = true;
+  await requestDelete('Aniversario');
+  check(showNotice && events.length === 1 && deletions.length === 3 && !skip().checked,
+    'Si el servidor vuelve a exigir confirmación, se muestra el aviso antes de eliminar');
+  events[0].name = 'Encuentro';
+  await respond(confirm);
+  await waitFor(() => row('Encuentro'), 'No se actualizó la lista tras un cambio simultáneo');
+  check(events.length === 1 && find('.media-feedback').hasAttribute('data-error'),
+    'Si otro administrador renombra el evento, se conserva y se avisa del cambio');
+  await requestDelete('Encuentro');
+  check(deletions.length === 4 && !skip().checked, 'La preferencia reactivada exige confirmación desde el principio');
+  await respond(confirm);
+  await waitFor(() => !events.length && !rows().length, 'No se eliminó el último evento');
+  check(showNotice && deletions.length === 5 && deletions[4].skip_notice === false,
+    'Confirmar sin marcar la casilla conserva el aviso');
+
+  find('[data-edit=carousel]').click();
+  const position = id => find('[data-choice="gallery:' + id + '"] .media-check')?.textContent;
+  check(position('equipo') === '1' && position('grupo') === '2' && !find('.media-save').disabled && !unexpected,
+    'Se conservan el orden y el borrador sin publicar ni borrar archivos');
+} catch (error) {
+  check(false, error.stack);
+} finally {
+  manager.reset();
+  document.querySelector('#summary').textContent = `${passes} comprobaciones correctas · ${failures} errores`;
+}
+</script>
+</html>
