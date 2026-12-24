@@ -83,10 +83,15 @@ try {
   const html = await (await fetch('../Página WEB/perfil.html')).text();
   template.innerHTML = html.slice(html.indexOf('<body'), html.indexOf('</body>'));
   await load(template, 'titular');
+  check(find('.profile-honors').innerText.includes('Próximamente') && !find('.profile-honors :is(a,button)'),
+    'Medallas y placas aparecen como una sección futura sin acciones');
+  check(!find('.profile-overview').hidden && find('#shared-details').hidden
+    && find('.profile-bio').textContent === privateData.biography, 'Solo la biografía está compartida');
   check(!find('main').innerText.includes(privateData.full_name), 'El nombre privado no aparece en la presentación');
   await click('#profile-edit');
   check(!find('#profile-save').hidden && !find('#profile-cancel').hidden
     && find('#profile-edit').hidden, 'El lápiz se sustituye por guardar y descartar');
+  check(!find('.profile-honors').getClientRects().length, 'Los reconocimientos no aparecen al editar');
   check(find('#event-delete-notice').hidden, 'El aviso administrativo queda oculto para un miembro');
   find('[name=biography]').value = 'Borrador';
   await click('#video-privacy-form input');
@@ -112,6 +117,8 @@ try {
     'Si falla la lectura después de guardar, se ofrece recargar sin mostrar la biografía anterior');
   unavailable = false;
   await load(template, 'miembro');
+  check(find('.profile-overview').hidden && find('.profile-honors').getClientRects().length,
+    'Sin datos compartidos, se oculta la información personal y queda visible la presentación');
   check(find('.profile-actions').hidden, 'Los visitantes sin permiso no ven el lápiz');
   await load(template, 'admin');
   await click('#profile-edit');

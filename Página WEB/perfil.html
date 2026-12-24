@@ -8,9 +8,9 @@
   <title>Mi Perfil · Anástasi</title>
   <link rel="icon" href="assets/images/branding/Chango2.png" type="image/png">
   <link rel="stylesheet" href="css/styles.css?v=2.6">
-  <link rel="stylesheet" href="css/profile.css?v=2.7">
+  <link rel="stylesheet" href="css/profile.css?v=2.8">
   <link rel="stylesheet" href="css/round-actions.css?v=2.7">
-  <script type="module" src="js/member-pages.js?v=2.7"></script>
+  <script type="module" src="js/member-pages.js?v=2.8"></script>
 </head>
 <body data-member-page="profile">
   <a class="skip-link" href="#contenido">Saltar al contenido</a>
@@ -28,8 +28,20 @@
         <div class="profile-identity">
           <h1 class="profile-callsign"></h1>
           <p class="profile-squad"></p>
-          <p class="profile-bio member-preformatted"></p>
         </div>
+        <section class="profile-honors" aria-labelledby="honors-title">
+          <div class="honors-heading">
+            <h2 id="honors-title">Medallas y placas</h2>
+            <span>
+              <svg aria-hidden="true" width="13" height="15" viewBox="0 0 16 18" fill="none" stroke="currentColor" stroke-width="1.6">
+                <rect x="2" y="7.5" width="12" height="9" rx="2.4"/>
+                <path d="M4.5 7.5V5a3.5 3.5 0 1 1 7 0v2.5"/>
+              </svg>
+              Próximamente
+            </span>
+          </div>
+          <img src="assets/images/profile/distinciones.svg" alt="" width="420" height="96">
+        </section>
         <div class="profile-actions" role="group" aria-label="Acciones del perfil" hidden>
           <button type="button" id="profile-edit" class="round-action" title="Editar perfil" aria-label="Editar perfil" hidden></button>
           <button type="button" id="profile-save" class="round-action round-primary" title="Guardar cambios" aria-label="Guardar cambios" hidden></button>
@@ -113,9 +125,10 @@
       </div>
       <div id="directory-profile" class="directory-profile" hidden>
         <a id="directory-return" class="account-return" href="miembros.html">Volver a Miembros</a>
-        <section class="member-panel" id="shared-details" aria-labelledby="shared-title" hidden>
+        <section class="member-panel profile-overview" aria-labelledby="shared-title" hidden>
           <h2 id="shared-title">Información del perfil</h2>
-          <dl class="profile-facts"></dl>
+          <p class="profile-bio member-preformatted" hidden></p>
+          <div id="shared-details" hidden><dl class="profile-facts"></dl></div>
         </section>
         <section class="member-panel" id="shared-activity" aria-labelledby="shared-activity-title" hidden>
           <h2 id="shared-activity-title">Actividad publicada</h2>

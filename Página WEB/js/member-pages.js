@@ -141,7 +141,9 @@ function displayAvatar(member) {
 function presentProfile(member) {
   document.title = member.callsign + ' · Anástasi';
   displayAvatar(member);
-  document.querySelector('.profile-callsign').textContent = member.callsign;
+  const callsign = document.querySelector('.profile-callsign');
+  callsign.textContent = member.callsign;
+  callsign.style.setProperty('--letters', member.callsign.length);
   document.querySelector('.profile-squad').textContent = member.squad;
   const biography = document.querySelector('.profile-bio');
   biography.textContent = member.biography || '';
@@ -156,6 +158,7 @@ function presentProfile(member) {
     facts.append(fact);
   }
   details.hidden = !facts.children.length;
+  document.querySelector('.profile-overview').hidden = biography.hidden && details.hidden;
   const shared = document.querySelector('#shared-activity');
   shared.hidden = !member.show_activity;
   const content = node('div');

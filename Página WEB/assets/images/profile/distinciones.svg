@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 420 96" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="silver" x2=".82" y2="1">
+      <stop stop-color="#fafafb"/><stop offset=".26" stop-color="#b2b3ba"/><stop offset=".54" stop-color="#62646b"/>
+      <stop offset=".8" stop-color="#a8aab0"/><stop offset="1" stop-color="#525358"/>
+    </linearGradient>
+    <linearGradient id="steel" x2=".3" y2="1">
+      <stop stop-color="#96989f"/><stop offset=".48" stop-color="#45464d"/><stop offset="1" stop-color="#292a2f"/>
+    </linearGradient>
+    <linearGradient id="cup">
+      <stop stop-color="#64666b"/><stop offset=".18" stop-color="#b9bac2"/><stop offset=".46" stop-color="#767880"/>
+      <stop offset=".7" stop-color="#4b4c53"/><stop offset="1" stop-color="#92939b"/>
+    </linearGradient>
+    <path id="star" d="m0-15 4.3 9.7L15-4 7.2 3.4 9.3 14 0 8.6-9.3 14l2.1-10.6L-15-4l10.7-1.3Z"/>
+    <g id="leaf" fill="url(#silver)">
+      <path d="M0 0Q-10-1-13-12Q-4-10 0 0M0 0Q-4-8 1-15Q5-8 0 0"/>
+    </g>
+    <g id="laurel">
+      <path d="M-12 77C-35 70-42 44-37 33" stroke="#8e8e97" stroke-width="1.5"/>
+      <use xlink:href="#leaf" transform="translate(-36 47) rotate(6) scale(.72)"/>
+      <use xlink:href="#leaf" transform="translate(-33 58) rotate(-14) scale(.78)"/>
+      <use xlink:href="#leaf" transform="translate(-26 68) rotate(-28) scale(.82)"/>
+      <use xlink:href="#leaf" transform="translate(-16 75) rotate(-43) scale(.86)"/>
+      <path d="M-37 37Q-42 29-35 20Q-32 29-37 37" fill="url(#silver)"/>
+    </g>
+  </defs>
+  <!-- Medalla con cinta y estrella en relieve. -->
+  <g transform="translate(63 0)">
+    <path d="M-28 6H-6L12 35H-10Z" fill="url(#steel)" stroke="#9799a0"/>
+    <path d="M-21 7-6 32M-14 7-3 25" stroke="#c1c2c7" stroke-width="3.5"/>
+    <path d="M28 6H6L-12 35H10Z" fill="url(#steel)" stroke="#b5b6be"/>
+    <path d="M21 7 5 33M14 7-2 33" stroke="#ced0d5" stroke-width="3.5"/>
+    <rect x="-13" y="30" width="26" height="10" rx="3" fill="#2a2a31" stroke="url(#silver)" stroke-width="3"/>
+    <circle cy="62" r="28" fill="url(#silver)" stroke="#c0c1c8" stroke-width="1"/>
+    <circle cy="62" r="25.5" fill="url(#steel)" stroke="#303138" stroke-width="2"/>
+    <circle cy="62" r="22.5" stroke="#dcdee5" stroke-width="1.2" stroke-dasharray="1 3"/>
+    <circle cy="62" r="20" stroke="#b7b8bd" stroke-width="1.25"/>
+    <g transform="translate(0 62)">
+      <use xlink:href="#star" transform="translate(0 2)" fill="#25262a" stroke="#25262a" stroke-width="2"/>
+      <use xlink:href="#star" fill="url(#silver)" stroke="#cdcdd0" stroke-width=".7"/>
+      <path fill="#616269" d="M0 0V-15L4.3-5.3ZM0 0 15-4 7.2 3.4ZM0 0 9.3 14 0 8.6ZM0 0-9.3 14-7.2 3.4ZM0 0-15-4-4.3-5.3Z"/>
+    </g>
+  </g>
+  <!-- Copa y laureles. -->
+  <g transform="translate(210 0)">
+    <use xlink:href="#laurel"/><use xlink:href="#laurel" transform="scale(-1 1)"/>
+    <path d="M-19 17H-31Q-32 40-13 43M19 17H31Q32 40 13 43" stroke="url(#silver)" stroke-width="4"/>
+    <path d="M-5 49Q-2 68-12 70L-13 73H13L12 70Q2 68 5 49Z" fill="url(#cup)" stroke="#aaaab1"/>
+    <path d="M-22 11Q-20 54 0 54T22 11Z" fill="url(#cup)" stroke="url(#silver)" stroke-width="2"/>
+    <path d="M-19 17Q-16 43-7 46Q-14 32-12 17Z" fill="#e2e2e5" opacity=".5"/>
+    <rect width="48" height="5" x="-24" y="8" rx="2" fill="url(#silver)" stroke="#dedee0"/>
+    <path d="M-7 54H7M-12 72H12" stroke="url(#silver)" stroke-width="3.5"/>
+    <path d="M-16 75H16L18 86H-18Z" fill="url(#steel)" stroke="#a0a1a7"/>
+    <path d="M-9 80H9" stroke="#b2b3bb" stroke-width="4"/>
+    <path d="M-21 87H21" stroke="url(#silver)" stroke-width="4"/>
+  </g>
+  <!-- Placa con doble bisel. -->
+  <g transform="translate(357 0)">
+    <path d="M0 6 34 19 31 55Q29 73 0 90Q-29 73-31 55L-34 19Z" fill="url(#silver)" stroke="#dedee1" stroke-width="1.1"/>
+    <path d="M0 11 29 22 26 55Q24 70 0 84Q-24 70-26 55L-29 22Z" fill="url(#steel)" stroke="#2e2f34" stroke-width="2"/>
+    <path d="M0 15 25 25 22 53Q21 67 0 79Q-21 67-22 53L-25 25Z" stroke="#b1b1b7" stroke-width="1.5"/>
+    <path d="M0 16 24 26 21 53Q20 66 0 78Z" fill="#131419" opacity=".32"/>
+    <path d="m-18 46 18-9 18 9v7L0 44l-18 9Zm2 12 16-8 16 8-3 5-13-6-13 6Z" fill="url(#silver)" stroke="#c3c4c9" stroke-width=".65"/>
+    <use xlink:href="#star" transform="translate(0 28) scale(.4)" fill="#dadbe0"/>
+  </g>
+</svg>

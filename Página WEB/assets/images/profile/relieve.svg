@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="50 0 540 540" fill="none" stroke="#ffc097" stroke-width=".85">
+  <defs>
+    <path id="curve" vector-effect="non-scaling-stroke" d="M-288-52C-294-113-244-150-177-154S-99-225-18-225C48-225 69-175 111-155S221-159 235-93C247-34 177 1 211 75S263 146 183 192C133 220 107 180 22 193S-55 249-139 200C-206 162-167 107-209 87S-281 52-288-52Z"/>
+    <g id="lines">
+      <use xlink:href="#curve" transform="scale(.6)"/>
+      <use xlink:href="#curve" transform="scale(.65) rotate(1)"/>
+      <use xlink:href="#curve" transform="scale(.7) rotate(2)"/>
+      <use xlink:href="#curve" transform="scale(.75) rotate(3)"/>
+      <use xlink:href="#curve" transform="scale(.8) rotate(4)"/>
+      <use xlink:href="#curve" transform="scale(.85) rotate(5)"/>
+      <use xlink:href="#curve" transform="scale(.9) rotate(6)"/>
+      <use xlink:href="#curve" transform="scale(.95) rotate(7)"/>
+      <use xlink:href="#curve" transform="rotate(8)"/>
+    </g>
+  </defs>
+  <g transform="translate(320 268) rotate(-24)">
+    <use xlink:href="#lines"/>
+    <use xlink:href="#lines" transform="scale(1.26) rotate(6) translate(4 8)"/>
+    <use xlink:href="#lines" transform="scale(1.62) rotate(12) translate(4 12)"/>
+    <use xlink:href="#lines" transform="scale(2.13) rotate(18) translate(6 14)"/>
+  </g>
+</svg>
